@@ -70,7 +70,7 @@ Then fill the template:
 
 ### The record
 
-The command `copy` writes `.claude/shared/template.json`. The skill `frontend-rulekeeper:project-update-shared` reads it later: it shows which version of the shared rules the project has, so that an update keeps the changes of the user.
+The command `copy` writes `.claude/shared/template.json`. The skill `web-rulekeeper:project-update-shared` reads it later: it shows which version of the shared rules the project has, so that an update keeps the changes of the user.
 
 - `version`: the version of the plugin.
 - `files`: each file of `shared` of the template, with the hash that git gives it. It's the hash of the template file, also when the project keeps its own text: the update then sees the difference and asks.
@@ -92,7 +92,7 @@ node "<plugin>/scripts/language-check.mjs"
 
 Fix each true problem of the texts that you wrote, in three rounds at most. The results are hints, so leave a sentence when the script is wrong about it. Don't change a text of the user for it without a yes.
 
-The skill `frontend-rulekeeper:project-write-rules` adds the rule files later.
+The skill `web-rulekeeper:project-write-rules` adds the rule files later.
 
 ### The language
 
@@ -171,7 +171,7 @@ The section `Release` of `workflow.md` and the group `Release` of the main docum
 - Keep the section `Release` of `workflow.md`, change it by the answers, and remove its `TODO:` note.
 - Create `CHANGELOG.md` with the title and an empty section `### Unpublished`, when the project has no changelog.
 - With a tool for the version or the release: add its scripts, for example `version:bump` and `release:check`.
-- Without a tool: the skill `frontend-rulekeeper:project-version` sets the version. Name it in the group `Release`, and write also the steps by hand for a person without the plugin: the new section of the changelog, the number in `package.json` and the lockfile.
+- Without a tool: the skill `web-rulekeeper:project-version` sets the version. Name it in the group `Release`, and write also the steps by hand for a person without the plugin: the new section of the changelog, the number in `package.json` and the lockfile.
 - Write the commands into the group `Release` of the main document, and remove its `TODO:`. The order of the steps is in `workflow.md`.
 
 ## CI

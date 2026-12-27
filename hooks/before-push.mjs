@@ -36,6 +36,6 @@ run(({ tool_input: { command = '' } = {}, cwd }) => {
     const active = git(root, 'symbolic-ref', '--short', '-q', 'HEAD').out.trim()
     const remote = git(root, 'symbolic-ref', '--short', '-q', 'refs/remotes/origin/HEAD').out.trim().replace(/^origin\//, '')
     const reason = pushReason(args, active, ['main', 'master', remote].filter(Boolean))
-    if (reason) return answer('PreToolUse', { permissionDecision: 'ask', permissionDecisionReason: `frontend-rulekeeper: look at this push, because ${reason}.` })
+    if (reason) return answer('PreToolUse', { permissionDecision: 'ask', permissionDecisionReason: `web-rulekeeper: look at this push, because ${reason}.` })
   }
 })

@@ -45,7 +45,7 @@ The main branch is `main`. It always holds a clean version that works, and it ch
 The branch gets one review, before its pull request. The review then sees how the commits work together. Do not start it after a commit, after a fix for CI, or after a merge of the main branch into the branch.
 
 1. Ask the user what to do with each change that is not in a commit.
-2. Start the skill `frontend-rulekeeper:project-review` in this session, with the task below. Without the skill, give the task to a subagent, because it does not have the opinion of the author.
+2. Start the skill `web-rulekeeper:project-review` in this session, with the task below. Without the skill, give the task to a subagent, because it does not have the opinion of the author.
 3. Do the steps of [Before a pull request](#before-a-pull-request).
 4. Show each problem, and each candidate that you rejected with the reason. Go on to the pull request only when there is no problem.
 5. Wait until the user selects the problems to fix. Fix them, and add each other real problem to `.claude/rules/gaps.md`.
@@ -89,7 +89,7 @@ TODO: Write what starts CI and what it does. Write "The project has no CI. The g
 | Pull request               | TODO: the checks           |
 | Merge into the main branch | TODO: for example a deploy |
 
-- Wait for the result of the last commit yourself, with the skill `frontend-rulekeeper:project-wait-ci`. Without it, look each two minutes, 15 times at most.
+- Wait for the result of the last commit yourself, with the skill `web-rulekeeper:project-wait-ci`. Without it, look each two minutes, 15 times at most.
 - Tell the user when CI has no checks after five minutes or no result after 30 minutes, and stop.
 - When CI fails, read the log and find the cause first.
 - Fix a cause in the change yourself, with a maximum of three attempts for one pull request. These commits need no permission.
@@ -127,7 +127,7 @@ TODO: Remove this section, the step 2 of `Commit and push` and the step 1 of `Pu
 **The version.** Its commit is the last one before the pull request, so that CI checks the release before the merge.
 
 1. Ask if the pull request is a release. Propose a patch, minor or major version with the reason.
-2. Set the version with the command of the group `Release` of `CLAUDE.md`, or with the skill `frontend-rulekeeper:project-version`.
+2. Set the version with the command of the group `Release` of `CLAUDE.md`, or with the skill `web-rulekeeper:project-version`.
 3. Run `release:check`, when the project has it.
 4. Commit the version and the changelog. Put the changes of the version into the description of the pull request, and do not start a new review.
 

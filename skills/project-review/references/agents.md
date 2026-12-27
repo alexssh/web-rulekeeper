@@ -18,7 +18,7 @@ Then change them by these rules:
 
 ## Steps
 
-1. Start all the agents in one message, with the type `frontend-rulekeeper:rule-reviewer`. It only reads, and it knows the task and the format of its answer. Give each agent:
+1. Start all the agents in one message, with the type `web-rulekeeper:rule-reviewer`. It only reads, and it knows the task and the format of its answer. Give each agent:
    - the files of its group, or their diff;
    - the main document, the rules of the review, the rules of its group, and the glossary and the exceptions when the project has them.
 

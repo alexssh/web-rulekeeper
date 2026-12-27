@@ -1,6 +1,6 @@
 ---
 name: project-review
-description: "Review a web repository (a site, an app, a library, or a plugin) against its own written rules: CLAUDE.md or AGENTS.md, .claude/rules, the documents they import, docs, JSDoc, and the rules of installed packages. Finds code that breaks the rules, facts in the rules that the code makes false, contradictions that affect the code, and missing rules, then proposes fixes without changing any file. Use it when the user asks to review a branch, a commit, a change, a feature, a set of files, or a whole repository against the project's rules or conventions. Use it also before a pull request when the workflow of the project names it. Not for a hunt for bugs with no rules involved. Not for an audit of the rules alone, without a change of the code: use frontend-rulekeeper:project-audit-rules. Not for a change of the rule files: use frontend-rulekeeper:project-write-rules."
+description: "Review a web repository (a site, an app, a library, or a plugin) against its own written rules: CLAUDE.md or AGENTS.md, .claude/rules, the documents they import, docs, JSDoc, and the rules of installed packages. Finds code that breaks the rules, facts in the rules that the code makes false, contradictions that affect the code, and missing rules, then proposes fixes without changing any file. Use it when the user asks to review a branch, a commit, a change, a feature, a set of files, or a whole repository against the project's rules or conventions. Use it also before a pull request when the workflow of the project names it. Not for a hunt for bugs with no rules involved. Not for an audit of the rules alone, without a change of the code: use web-rulekeeper:project-audit-rules. Not for a change of the rule files: use web-rulekeeper:project-write-rules."
 ---
 
 # Review a project against its own rules
@@ -25,7 +25,7 @@ Find the rules of the project first. Each project has its own set of files, so a
 | `.claude/skills`         | The skills of the project that apply to the scope                                                                               |
 | The JSDoc of a package   | The exports that the scope uses, when the main document imports or links a document of this package                             |
 
-When the project has no written rules, say that there is nothing to compare with, and stop. Propose the skill `frontend-rulekeeper:project-write-rules`. Do not use your own rules or the usual practice as the rules of the project.
+When the project has no written rules, say that there is nothing to compare with, and stop. Propose the skill `web-rulekeeper:project-write-rules`. Do not use your own rules or the usual practice as the rules of the project.
 
 ### The rules of the review
 
@@ -118,7 +118,7 @@ In the mode `agents`, follow [references/agents.md](references/agents.md) instea
 2. Compare each fact about the scope in the rules and in the JSDoc with the code.
 3. Read the place and the rule of each problem again. Remove the problem when the rule does not say it.
 
-Then do these checks yourself in both modes. For the scope `project`, compare all the texts that name the code. Propose `frontend-rulekeeper:project-audit-rules` for the audit of the rules among themselves, and don't do it here.
+Then do these checks yourself in both modes. For the scope `project`, compare all the texts that name the code. Propose `web-rulekeeper:project-audit-rules` for the audit of the rules among themselves, and don't do it here.
 For each other scope, compare only the rules that apply to it and the texts that name its files or its exports.
 
 - **Contradictions**: compare the main document, the rules, the skills, `docs/` and the JSDoc with each other and with the rules of the packages.

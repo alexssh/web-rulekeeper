@@ -1,15 +1,15 @@
 {
-  "name": "frontend-rulekeeper",
-  "displayName": "Frontend Rulekeeper",
-  "version": "2.0.1",
-  "description": "Helps Claude remember how your web project works: writes down its decisions and rules, keeps them in order, and checks the code against them.",
+  "name": "web-rulekeeper",
+  "displayName": "Web Rulekeeper",
+  "version": "3.0.0",
+  "description": "Project rules and decisions for Claude, best with JS/TS",
   "author": {
     "name": "Alex Sushkov",
     "url": "https://github.com/alexssh"
   },
-  "homepage": "https://github.com/alexssh/frontend-rulekeeper#readme",
-  "repository": "https://github.com/alexssh/frontend-rulekeeper",
-  "supportUrl": "https://github.com/alexssh/frontend-rulekeeper/issues",
+  "homepage": "https://github.com/alexssh/web-rulekeeper#readme",
+  "repository": "https://github.com/alexssh/web-rulekeeper",
+  "supportUrl": "https://github.com/alexssh/web-rulekeeper/issues",
   "license": "MIT",
   "keywords": [
     "rules",

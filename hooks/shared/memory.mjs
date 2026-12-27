@@ -8,7 +8,7 @@ import { readJson } from '../../scripts/shared/files.mjs'
 /** The memory of one hook in one session. A broken file counts as empty. */
 export function openMemory(name, session, root) {
   const key = createHash('sha1').update(`${name}\n${session}\n${root}`).digest('hex').slice(0, 16)
-  const file = path.join(tmpdir(), `frontend-rulekeeper-${key}.json`)
+  const file = path.join(tmpdir(), `web-rulekeeper-${key}.json`)
   let memory = {}
   try {
     if (existsSync(file)) memory = readJson(file)

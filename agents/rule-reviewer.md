@@ -1,6 +1,6 @@
 ---
 name: rule-reviewer
-description: "Compares files with one group of written rules of a project and returns candidates for problems. It only reads. The skill frontend-rulekeeper:project-review starts it, one agent for each group of rules. Not for a whole review, a hunt for bugs or a fix."
+description: "Compares files with one group of written rules of a project and returns candidates for problems. It only reads. The skill web-rulekeeper:project-review starts it, one agent for each group of rules. Not for a whole review, a hunt for bugs or a fix."
 tools: Read, Grep, Glob
 model: sonnet
 omitClaudeMd: true

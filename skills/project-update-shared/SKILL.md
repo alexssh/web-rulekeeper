@@ -1,6 +1,6 @@
 ---
 name: project-update-shared
-description: 'Update the shared rules of a project in .claude/shared to the current template of the frontend-rulekeeper plugin. Keeps the changes of the user, brings the changes of the plugin author, and asks about each file where both changed, and about each file that the author added or removed. Use it when the user asks to update, sync, pull or refresh the shared rules, the shared documents or the template of .claude, or to get the new rules of the plugin. Not for a project without .claude/shared: use frontend-rulekeeper:project-migrate. Not for the rules of one feature: use frontend-rulekeeper:project-write-rules.'
+description: 'Update the shared rules of a project in .claude/shared to the current template of the web-rulekeeper plugin. Keeps the changes of the user, brings the changes of the plugin author, and asks about each file where both changed, and about each file that the author added or removed. Use it when the user asks to update, sync, pull or refresh the shared rules, the shared documents or the template of .claude, or to get the new rules of the plugin. Not for a project without .claude/shared: use web-rulekeeper:project-migrate. Not for the rules of one feature: use web-rulekeeper:project-write-rules.'
 ---
 
 # Update the shared rules
@@ -10,9 +10,9 @@ This skill brings the changes of the author and keeps the changes of the user. W
 
 - Talk in the language of the user.
 - Change nothing before the user agrees to the plan.
-- Change only the files of `.claude/shared`, the record, the lines of the shared rules in the main document, and `.claude/rules/exceptions.md` after a yes. [A file that moved into the project](#a-file-that-moved-into-the-project) also changes the files that its steps name.
+- Change only the files of `.claude/shared`, the record, the lines of the shared rules in the main document, and `.claude/rules/exceptions.md` after a yes. [A file that moved into the project](#a-file-that-moved-into-the-project) and [the old name of the plugin](#the-old-name-of-the-plugin) also change the files that their steps name.
 - Never touch a file of `.claude/shared` that the template never had: it belongs to the project.
-- Never change `.claude/workflow.md` or a file of `.claude/rules`: they belong to the project after the first copy, and the record doesn't have them. The only cases are `exceptions.md` and [a file that moved into the project](#a-file-that-moved-into-the-project), both after a yes.
+- Never change `.claude/workflow.md` or a file of `.claude/rules`: they belong to the project after the first copy, and the record doesn't have them. The only cases are `exceptions.md`, [a file that moved into the project](#a-file-that-moved-into-the-project) and [the old name of the plugin](#the-old-name-of-the-plugin), each after a yes.
 
 ## The files
 
@@ -36,9 +36,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" status
 ```
 
 3. Stop in these cases:
-   - `Up to date`: tell the user.
+   - `Up to date`: tell the user. Look for [the old name of the plugin](#the-old-name-of-the-plugin) first.
    - `Update the plugin first`: the project has newer rules than this plugin. An update from here brings the old ones back. Tell the user to update the plugin.
-   - The project has no `.claude/shared`: switch to `frontend-rulekeeper:project-migrate`.
+   - The project has no `.claude/shared`: switch to `web-rulekeeper:project-migrate`.
 
    When only the version differs, show the plan with the one step `record`.
 4. Do for each file what its line says:
@@ -68,6 +68,14 @@ The changelog can say that a removed shared file is now a file of the project, f
 3. Move the sections of the main document that the changelog names, for example `CI`. Keep the commands there.
 4. Change each link to the old file, and the links inside the moved one. For a rule file, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" index`.
 5. Show the user where each rule went.
+
+### The old name of the plugin
+
+Before version 3.0.0 the plugin had the name `frontend-rulekeeper`. A skill with the old name does not start, and no file of `.claude/shared` shows the problem.
+
+1. Search the files of the project that are in git for `frontend-rulekeeper`: `git grep -n frontend-rulekeeper`.
+2. Put each file into the plan. Propose `web-rulekeeper` for the names of the skills and the agent, for example in `.claude/workflow.md`, for the commands of the install, and for the address of the repository.
+3. Leave a text about the past as it is, for example a changelog. Leave the record too: the command `record` writes the new name.
 
 ## 2. Merge a file that both changed
 
@@ -106,6 +114,7 @@ Ask all questions in one message, with your proposed answer for each. Then show 
 - Add: <files, with the line in the main document>
 - Move into the project: <old file → new file, with the exceptions that go into it, or "none">
 - Delete: <files, with the line in the main document>
+- Old name of the plugin: <files, or "none">
 - Keep as a file of the project: <files, or "none">
 - Skip: <files with the reason, or "none">
 - Doesn't change: <files>
@@ -141,7 +150,7 @@ Don't format the files of `.claude/shared`: a formatted file gets another hash. 
 2. Read `.claude/rules/exceptions.md` and the rule files. Name each exception or rule that names a changed or deleted shared rule.
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" status`. The first finds links and imports of a deleted file, and the second says `Up to date`.
 4. Run the check of the documents of the project, when it has one, and the group `Checks` when the main document names it. Stop the fixes of steps 1 to 4 after three rounds, and ask the user.
-5. Run `git diff --stat`. Only `.claude/shared`, the record, the main document, `exceptions.md` and the files that moved into the project changed.
+5. Run `git diff --stat`. Only `.claude/shared`, the record, the main document, `exceptions.md`, the files that moved into the project and the files with the old name of the plugin changed.
 
 Then tell the user, in short:
 
@@ -151,4 +160,4 @@ Then tell the user, in short:
 - each check with its result, and what you couldn't check.
 
 Then ask for the commit by the workflow of the project, with the message `Update the shared rules to <version>`.
-When the update changed a rule that other rules name, propose `frontend-rulekeeper:project-audit-rules`, and don't start it.
+When the update changed a rule that other rules name, propose `web-rulekeeper:project-audit-rules`, and don't start it.

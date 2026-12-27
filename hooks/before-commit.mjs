@@ -39,10 +39,10 @@ run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
     memory.save({ known: [...new Set([...memory.known, ...keys])], stops: memory.stops + 1 })
     return answer('PreToolUse', {
       permissionDecision: 'deny',
-      permissionDecisionReason: `frontend-rulekeeper: the files of this project have broken rules after this change:\n${list}\nFix them in the same commit by the skill frontend-rulekeeper:project-write-rules. When the user wants the commit as it is, run the same command again: it goes through.`,
+      permissionDecisionReason: `web-rulekeeper: the files of this project have broken rules after this change:\n${list}\nFix them in the same commit by the skill web-rulekeeper:project-write-rules. When the user wants the commit as it is, run the same command again: it goes through.`,
     })
   }
-  const context = broken.length ? `frontend-rulekeeper: the commit goes through with broken rules. Name them in the report:\n${list}` : undefined
+  const context = broken.length ? `web-rulekeeper: the commit goes through with broken rules. Name them in the report:\n${list}` : undefined
 
   const staged = new Set(git(root, 'diff', '--cached', '--name-only', '--relative', '-z').out.split('\0'))
   const addsAll = gitCommands(command, 'add', cwd).length > 0
@@ -50,7 +50,7 @@ run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
   if (secrets.length) {
     return answer('PreToolUse', {
       permissionDecision: 'ask',
-      permissionDecisionReason: `frontend-rulekeeper: these new files usually have secrets, and the commit can take them:\n${secrets.map((file) => `- ${file}`).join('\n')}\nSay no, and add them to .gitignore, when they have a password, a key or a token.`,
+      permissionDecisionReason: `web-rulekeeper: these new files usually have secrets, and the commit can take them:\n${secrets.map((file) => `- ${file}`).join('\n')}\nSay no, and add them to .gitignore, when they have a password, a key or a token.`,
       additionalContext: context,
     })
   }
@@ -62,6 +62,6 @@ run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
   memory.save({ known: [...memory.known, 'reminder'], stops: memory.stops })
   const names = bare.slice(0, 10).map((file) => `- ${file}`).join('\n')
   answer('PreToolUse', {
-    additionalContext: `frontend-rulekeeper: no rule file names these new files:\n${names}${bare.length > 10 ? `\n- and ${bare.length - 10} more` : ''}\nWhen they belong to a feature with a rule file, add them to its \`paths\`. When the change made a decision that the code does not show, write it by \`Rules during the work\` of knowledge.md. In each other case do nothing.`,
+    additionalContext: `web-rulekeeper: no rule file names these new files:\n${names}${bare.length > 10 ? `\n- and ${bare.length - 10} more` : ''}\nWhen they belong to a feature with a rule file, add them to its \`paths\`. When the change made a decision that the code does not show, write it by \`Rules during the work\` of knowledge.md. In each other case do nothing.`,
   })
 })

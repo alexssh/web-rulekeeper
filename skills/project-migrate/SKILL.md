@@ -1,6 +1,6 @@
 ---
 name: project-migrate
-description: 'Add the documents for Claude in .claude to an existing web project without a loss, and bring the rules, the settings, the skills and the documentation of the user into them. Adds a tool for the documents or the versions when the user names it or agrees to it. The code of the project does not change. Use it when the user asks to add the documents for Claude to a project, to connect or migrate an existing repository, to make or to run a migration plan such as .project-migration.md, or when frontend-rulekeeper:project-setup finds a project in the folder. Not for an empty folder: use frontend-rulekeeper:project-setup. Not for a fix of the code by the rules: after the migration, frontend-rulekeeper:project-review finds the places, and a normal task fixes them.'
+description: 'Add the documents for Claude in .claude to an existing web project without a loss, and bring the rules, the settings, the skills and the documentation of the user into them. Adds a tool for the documents or the versions when the user names it or agrees to it. The code of the project does not change. Use it when the user asks to add the documents for Claude to a project, to connect or migrate an existing repository, to make or to run a migration plan such as .project-migration.md, or when web-rulekeeper:project-setup finds a project in the folder. Not for an empty folder: use web-rulekeeper:project-setup. Not for a fix of the code by the rules: after the migration, web-rulekeeper:project-review finds the places, and a normal task fixes them.'
 ---
 
 # Migrate an existing project
@@ -44,13 +44,13 @@ Run the checks of the project one time and write down the result, for example th
 
 Stop in these cases, tell the user why, and wait for the answer:
 
-- It's a new project by [the table of `setup-and-migration.md`](../../references/setup-and-migration.md#a-new-project-or-an-existing-one). Switch to `frontend-rulekeeper:project-setup`.
+- It's a new project by [the table of `setup-and-migration.md`](../../references/setup-and-migration.md#a-new-project-or-an-existing-one). Switch to `web-rulekeeper:project-setup`.
 - A tool that the user named needs what the project doesn't have, for example a `package.json`, a version of Node, or one package in the repository.
 - Git ignores the whole `.claude`. Ask if the team gets the documents now, or if they stay on this computer.
 - `CLAUDE.md` is a link to `AGENTS.md`, or the other way round. A change of one changes both. Ask if the link becomes a file with the line `@AGENTS.md`.
 - A tool of the plan moves `.claude`, and `.claude` is a link, or this session runs in a worktree inside `.claude/worktrees`.
 
-When `.claude/shared` already has the files of [the template](../../references/setup-and-migration.md#the-template), the project was migrated before. Add only what is missing. To bring new versions of the shared rules, switch to `frontend-rulekeeper:project-update-shared`.
+When `.claude/shared` already has the files of [the template](../../references/setup-and-migration.md#the-template), the project was migrated before. Add only what is missing. To bring new versions of the shared rules, switch to `web-rulekeeper:project-update-shared`.
 
 ## 2. Make the table of the move
 
@@ -184,4 +184,4 @@ Then offer the commit by the section [Git](../../references/setup-and-migration.
 
 **The old files stay.** Don't delete `.project-migration-backup`, `.project-migration.md` and a copy that a tool keeps, and don't offer to do it. Tell the user to delete them by hand, after some days of work without a problem. Say that they can be the only copy of the files that were not in git, for example `settings.local.json`, and that git doesn't see them.
 
-At the end, propose the next steps, and start none of them: `frontend-rulekeeper:project-audit-rules` finds contradictions and duplicates among the moved rules, `frontend-rulekeeper:project-review` compares the code with the new rules, and `frontend-rulekeeper:project-write-rules` describes the features. After them the user can turn the check of the old texts on, folder by folder.
+At the end, propose the next steps, and start none of them: `web-rulekeeper:project-audit-rules` finds contradictions and duplicates among the moved rules, `web-rulekeeper:project-review` compares the code with the new rules, and `web-rulekeeper:project-write-rules` describes the features. After them the user can turn the check of the old texts on, folder by folder.

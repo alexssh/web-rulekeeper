@@ -58,6 +58,6 @@ run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '', agent_i
   memory.save({ known: [...new Set([...memory.known, ...shown, ...rules])] })
   if (!rules.length) return
   answer('PreToolUse', {
-    additionalContext: `frontend-rulekeeper: these rule files apply to the files of this command:\n${rules.sort().map((file) => `- ${file}`).join('\n')}\nBefore you change or review these files, read each one that is not in your context yet.`,
+    additionalContext: `web-rulekeeper: these rule files apply to the files of this command:\n${rules.sort().map((file) => `- ${file}`).join('\n')}\nBefore you change or review these files, read each one that is not in your context yet.`,
   })
 })

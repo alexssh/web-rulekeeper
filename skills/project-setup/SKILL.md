@@ -1,6 +1,6 @@
 ---
 name: project-setup
-description: 'Set up a new web project from an empty folder: ask what the user needs, create the project with the scaffold of the selected stack, and fill the documents in .claude. Use it when the user asks to start, create or set up a new site, app, library or service. It also finds out if the folder already has a project and then hands the work to frontend-rulekeeper:project-migrate. Not for a project that already has code, dependencies or documents for an agent: use frontend-rulekeeper:project-migrate. Not for the rule file of one feature: use frontend-rulekeeper:project-write-rules.'
+description: 'Set up a new web project from an empty folder: ask what the user needs, create the project with the scaffold of the selected stack, and fill the documents in .claude. Use it when the user asks to start, create or set up a new site, app, library or service. It also finds out if the folder already has a project and then hands the work to web-rulekeeper:project-migrate. Not for a project that already has code, dependencies or documents for an agent: use web-rulekeeper:project-migrate. Not for the rule file of one feature: use web-rulekeeper:project-write-rules.'
 ---
 
 # Set up a new project
@@ -25,7 +25,7 @@ List all files of the folder, the hidden ones included, before the first questio
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Nothing, or only `.git`, a README, a license, `.gitignore`, `.DS_Store`, the files of an editor, `.claude/settings.local.json` | Go on. Keep each of these files                                                                               |
 | A `package.json` without `dependencies` and `devDependencies`, and no code                                                     | Go on. Keep its fields, and add the scripts and the dependencies of the scaffold to it. Name this in the plan |
-| An existing project by the table of `setup-and-migration.md`                                                                   | Say what you found, then switch to the skill `frontend-rulekeeper:project-migrate`                            |
+| An existing project by the table of `setup-and-migration.md`                                                                   | Say what you found, then switch to the skill `web-rulekeeper:project-migrate`                            |
 | Other files, for example images or texts                                                                                       | Ask what they are for. Go on only when they aren't a project                                                  |
 
 A fresh scaffold is code too, so it goes to the migration. Files that this skill created earlier in the same conversation don't count: go on from the step where you stopped.
@@ -139,6 +139,6 @@ Then tell the user, in short:
 - what the project has now, and the command that starts it;
 - each check with its result, and what you couldn't check;
 - what isn't decided yet, from `gaps.md`;
-- what to do next: describe the first feature. `frontend-rulekeeper:project-write-rules` writes down its rules, and `frontend-rulekeeper:project-review` checks a change against them.
+- what to do next: describe the first feature. `web-rulekeeper:project-write-rules` writes down its rules, and `web-rulekeeper:project-review` checks a change against them.
 
 Then offer the commit by the section [Git](../../references/setup-and-migration.md#git), with the message `Set up the project`.

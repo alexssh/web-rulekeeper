@@ -1,12 +1,12 @@
 ---
 name: project-audit-rules
-description: 'Audit the rules of a web repository themselves, not the code: CLAUDE.md or AGENTS.md, .claude/rules, the shared rules, the exceptions, the open points, the glossary and the documents they import. Finds rules that contradict each other, duplicates, false facts, rules that no file uses or that the code ignores, rules that load in each session without a need, vague rules, and lists that are out of date, then proposes fixes without changing any file. Use it when the user asks to check, audit, clean up or tidy the rules, the CLAUDE.md or the .claude folder, to find contradictions or dead rules, or to see if the rules still match the project. Not for a check of a change or of the code against the rules: use frontend-rulekeeper:project-review. Not for a change of the rule files: use frontend-rulekeeper:project-write-rules.'
+description: 'Audit the rules of a web repository themselves, not the code: CLAUDE.md or AGENTS.md, .claude/rules, the shared rules, the exceptions, the open points, the glossary and the documents they import. Finds rules that contradict each other, duplicates, false facts, rules that no file uses or that the code ignores, rules that load in each session without a need, vague rules, and lists that are out of date, then proposes fixes without changing any file. Use it when the user asks to check, audit, clean up or tidy the rules, the CLAUDE.md or the .claude folder, to find contradictions or dead rules, or to see if the rules still match the project. Not for a check of a change or of the code against the rules: use web-rulekeeper:project-review. Not for a change of the rule files: use web-rulekeeper:project-write-rules.'
 ---
 
 # Audit the rules of a project
 
 The result is a list of problems in the rules themselves. Each problem names the rule, the place and a proposed change.
-The audit changes no file. The user selects the fixes after the report, and `frontend-rulekeeper:project-write-rules` makes them.
+The audit changes no file. The user selects the fixes after the report, and `web-rulekeeper:project-write-rules` makes them.
 
 `project-review` asks "does the code follow the rules?". This skill asks "are the rules correct, useful and in agreement?". It reads the code only to check a fact or the use of a rule.
 
@@ -27,7 +27,7 @@ Find all the rules first. Each project has its own set of files, so a file of th
 | `.claude/skills`         | The skills of the project, only where they repeat or change a rule                                          |
 | The documents for people | `CONTRIBUTING.md` and the files of `docs` with rules, when the main document links to them                  |
 
-When the project has no written rules, say that there is nothing to audit, and stop. Propose the skill `frontend-rulekeeper:project-write-rules`.
+When the project has no written rules, say that there is nothing to audit, and stop. Propose the skill `web-rulekeeper:project-write-rules`.
 
 The project can have rules about its documents: where each fact goes, how to write, how to write a rule file. For example `.claude/shared/knowledge.md` and `.claude/shared/language.md`. Use them as the measure of the checks `Places` and `Form`. Without them, check only the other subjects.
 
@@ -91,7 +91,7 @@ Do the rest of the table yourself. A check that needs the code reads only the pl
 
 - Check a name with a search of the whole repository, without `node_modules` and the build.
 - For "the code breaks a rule in most places", count the places that follow the rule and the places that break it, with a search. Report the numbers. The numbers don't show which side is right: ask the user.
-- For more than ten rule files, you can give the check of the facts to the agents `frontend-rulekeeper:rule-reviewer`, ten at most. Give each one some rule files and the files that their `paths` match. Take only its candidates of the type `false fact`, and check each one yourself.
+- For more than ten rule files, you can give the check of the facts to the agents `web-rulekeeper:rule-reviewer`, ten at most. Give each one some rule files and the files that their `paths` match. Take only its candidates of the type `false fact`, and check each one yourself.
 
 ### Check each candidate
 
@@ -126,7 +126,7 @@ Write the report in the language of the user. When the project has its own rules
 - Write one change without a letter. Give a letter to each change when there are two or more, and recommend one with the reason. The user selects: do not make a change because you recommend it.
 - Write the consequences of each change with a letter: what it gives, what it costs or leaves open, and what else must change. The user selects by them, so write them for this project. For one change without a letter, write them only when it does more than fix the problem.
 - Recommend none when the files do not show if the rule or the code is wrong, or which of two rules is right. Write `Recommended: none`, and what the user must decide first.
-- For an `ignored` rule, give two changes: change the rule, or fix the code. For the second, `frontend-rulekeeper:project-review` finds the places, and a normal task fixes them. Recommend one only when the files show which side is right, not by the numbers alone.
+- For an `ignored` rule, give two changes: change the rule, or fix the code. For the second, `web-rulekeeper:project-review` finds the places, and a normal task fixes them. Recommend one only when the files show which side is right, not by the numbers alone.
 - Propose an exception when the rule stays and one case differs. Propose a change of the rule when it is wrong for the whole project.
 - Propose `paths` for a rule that only some files need.
 
@@ -173,7 +173,7 @@ Loaded in each session: <files>, <N> lines.
 - <a check that did not run, a file that you did not read, or "nothing">
 ```
 
-At the end, propose `frontend-rulekeeper:project-write-rules` for the selected fixes, and start nothing.
+At the end, propose `web-rulekeeper:project-write-rules` for the selected fixes, and start nothing.
 
 ## Questions to the user
 

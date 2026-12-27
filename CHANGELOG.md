@@ -1,5 +1,11 @@
 # Changelog
 
+### 3.0.0
+
+- Changed:
+  - The plugin has the name `web-rulekeeper`, before it was `frontend-rulekeeper`. It works with any web project, not only with a frontend. **Caution: install it again.** Remove the old plugin and its marketplace, and add `alexssh/web-rulekeeper`. The skills start with the new name, for example `/web-rulekeeper:project-review`, so change the old name in `.claude/workflow.md` and in the other documents of the project
+  - `project-update-shared`: finds the old name of the plugin in the documents of the project and proposes the new one
+
 ### 2.0.1
 
 - Fixed:

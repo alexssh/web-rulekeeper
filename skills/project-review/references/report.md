@@ -30,7 +30,7 @@ When the project has its own rules for a report, for example in a document about
 - Write one change without a letter. Give a letter to each change when there are two or more, and recommend one with the reason. The user selects: do not make a change because you recommend it.
 - Write the consequences of each change with a letter: what it gives, what it costs or leaves open, and what else must change. The user selects by them, so write them for this project. For one change without a letter, write them only when it does more than fix the problem.
 - Recommend none when the files do not show if the rule or the code is wrong, or which of two rules is right. Write `Recommended: none`, and what the user must decide first.
-- Propose the skill `frontend-rulekeeper:project-write-rules` for a change of a rule.
+- Propose the skill `web-rulekeeper:project-write-rules` for a change of a rule.
 - Propose a change of the rule when it is wrong for the whole project.
 - Propose an exception when the rule stays and one case differs. Name the file of the project for exceptions, when it has one.
 - Propose a line in the list of the known problems for a problem that the user does not want to fix now, when the project has such a list.

@@ -1,21 +1,32 @@
-# frontend-rulekeeper
+# web-rulekeeper
 
 Helps Claude remember how your web project works: it writes down the decisions and the rules, keeps them in order, and checks the code against them.
 
 A new session of Claude doesn't know why the code is the way it is, which parts depend on each other, or which problems are already known. This plugin gives each of these facts a place in the repository. Claude loads the rules of a feature only when it works on the files of that feature, and a review shows where the code and the rules disagree.
 
-It works with any web stack.
+It works with any web project, and best with JavaScript and TypeScript.
 
 ## Install
 
 Run these commands in Claude Code:
 
 ```
-/plugin marketplace add alexssh/frontend-rulekeeper
-/plugin install frontend-rulekeeper@frontend-rulekeeper
+/plugin marketplace add alexssh/web-rulekeeper
+/plugin install web-rulekeeper@web-rulekeeper
 ```
 
 Then start a new session.
+
+### Update from `frontend-rulekeeper`
+
+The plugin had the name `frontend-rulekeeper` before version 3.0.0. Remove the old one, then install the new one with the commands above:
+
+```
+/plugin uninstall frontend-rulekeeper@frontend-rulekeeper
+/plugin marketplace remove frontend-rulekeeper
+```
+
+Then run `/web-rulekeeper:project-update-shared` in each project that uses the plugin. It finds the old name in the documents of the project, for example in `.claude/workflow.md`, and proposes the new one.
 
 ### Requirements
 
@@ -26,8 +37,8 @@ Then start a new session.
 
 ## Start
 
-- A new project: open an empty folder in Claude Code and run `/frontend-rulekeeper:project-setup`.
-- A project that exists: open its folder and run `/frontend-rulekeeper:project-migrate`.
+- A new project: open an empty folder in Claude Code and run `/web-rulekeeper:project-setup`.
+- A project that exists: open its folder and run `/web-rulekeeper:project-migrate`.
 
 Both skills show a plan first and change nothing before your yes.
 
@@ -45,14 +56,14 @@ You can also ask in your own words, in any language:
 
 ## Skills
 
-- `/frontend-rulekeeper:project-setup`: creates a new project in an empty folder. It asks what you need, runs the scaffold of your stack, adds the checks, and writes the documents in `.claude`. It uses a tool for the documents or the versions when you name one, or proposes one and waits for your yes.
-- `/frontend-rulekeeper:project-migrate`: adds the same documents to a project that exists. It keeps your rules, settings, skills and docs, and changes no code. It can save the plan to `.project-migration.md` for another session or model. It deletes nothing: at the end you delete the backup by hand.
-- `/frontend-rulekeeper:project-write-rules`: writes the rules of a feature or of the project, the exceptions and the open points. Claude also uses it during the work on a feature, so that the rules change together with the code. It works in any web repository.
-- `/frontend-rulekeeper:project-review`: reviews a change or the project against its own rules, with the commands that the project names. It changes no file.
-- `/frontend-rulekeeper:project-update-shared`: brings the new version of the shared rules from the plugin into `.claude/shared`. It keeps your changes, brings the changes of the plugin, and asks about each file where both differ, and about each file that the plugin added or removed. A shared file that became a file of your project moves there with your changes.
-- `/frontend-rulekeeper:project-audit-rules`: audits the rules themselves: contradictions, duplicates, false facts, rules that no file uses or that the code ignores, and rules that load in each session without a need. It changes no file.
-- `/frontend-rulekeeper:project-version`: sets the next version in `package.json`, the lockfile and `CHANGELOG.md`, or prints the changes of a version for a pull request. It doesn't commit, tag or publish.
-- `/frontend-rulekeeper:project-wait-ci`: waits for the checks of a pull request on GitHub, 30 minutes at most. Claude uses it itself after it opens a pull request. It changes nothing.
+- `/web-rulekeeper:project-setup`: creates a new project in an empty folder. It asks what you need, runs the scaffold of your stack, adds the checks, and writes the documents in `.claude`. It uses a tool for the documents or the versions when you name one, or proposes one and waits for your yes.
+- `/web-rulekeeper:project-migrate`: adds the same documents to a project that exists. It keeps your rules, settings, skills and docs, and changes no code. It can save the plan to `.project-migration.md` for another session or model. It deletes nothing: at the end you delete the backup by hand.
+- `/web-rulekeeper:project-write-rules`: writes the rules of a feature or of the project, the exceptions and the open points. Claude also uses it during the work on a feature, so that the rules change together with the code. It works in any web repository.
+- `/web-rulekeeper:project-review`: reviews a change or the project against its own rules, with the commands that the project names. It changes no file.
+- `/web-rulekeeper:project-update-shared`: brings the new version of the shared rules from the plugin into `.claude/shared`. It keeps your changes, brings the changes of the plugin, and asks about each file where both differ, and about each file that the plugin added or removed. A shared file that became a file of your project moves there with your changes.
+- `/web-rulekeeper:project-audit-rules`: audits the rules themselves: contradictions, duplicates, false facts, rules that no file uses or that the code ignores, and rules that load in each session without a need. It changes no file.
+- `/web-rulekeeper:project-version`: sets the next version in `package.json`, the lockfile and `CHANGELOG.md`, or prints the changes of a version for a pull request. It doesn't commit, tag or publish.
+- `/web-rulekeeper:project-wait-ci`: waits for the checks of a pull request on GitHub, 30 minutes at most. Claude uses it itself after it opens a pull request. It changes nothing.
 
 ## What the plugin changes
 
@@ -86,14 +97,14 @@ The plugin collects no data and sends none: it has no server and no telemetry. O
 - **A skill says that Node is missing**: install Node 18 or later, and open Claude Code again from a new terminal.
 - **The hook stops a commit**: it names the broken rule. Ask Claude to fix it, or to run the same commit again when you want it as it is.
 - **A skill says that the plugin is older than the project**: another person updated the shared rules with a newer plugin. Update the plugin in `/plugin`, then start a new session.
-- **The review doesn't see a rule**: the `paths` of the rule file don't match the files. Run `/frontend-rulekeeper:project-audit-rules`.
-- **A rule file is too long**: `rules-check` warns above 300 lines. Ask Claude to split it with `/frontend-rulekeeper:project-write-rules`.
+- **The review doesn't see a rule**: the `paths` of the rule file don't match the files. Run `/web-rulekeeper:project-audit-rules`.
+- **A rule file is too long**: `rules-check` warns above 300 lines. Ask Claude to split it with `/web-rulekeeper:project-write-rules`.
 - **Claude can't open a pull request**: run `gh auth login` in a terminal.
-- **The shared rules are behind the plugin**: run `/frontend-rulekeeper:project-update-shared`. It asks about each place that you changed too.
+- **The shared rules are behind the plugin**: run `/web-rulekeeper:project-update-shared`. It asks about each place that you changed too.
 
 ## Support
 
-Write a question or a problem in [the issues on GitHub](https://github.com/alexssh/frontend-rulekeeper/issues).
+Write a question or a problem in [the issues on GitHub](https://github.com/alexssh/web-rulekeeper/issues).
 
 ## Author
 

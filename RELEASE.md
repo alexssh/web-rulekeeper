@@ -40,10 +40,10 @@ Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add th
 7. Update the plugin in Claude Code, and start a new session:
 
    ```
-   /plugin marketplace update frontend-rulekeeper
+   /plugin marketplace update web-rulekeeper
    ```
 
-8. Run `/frontend-rulekeeper:project-update-shared` in a project that uses the plugin, and look at the result.
+8. Run `/web-rulekeeper:project-update-shared` in a project that uses the plugin, and look at the result.
 
 In the directory, the new version comes from `main` after the push. See [the directory](#the-directory-of-claude).
 
