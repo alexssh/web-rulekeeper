@@ -1,5 +1,21 @@
 # Changelog
 
+### Unpublished
+
+- Changed:
+  - The plugin only keeps the rules of a project now. The parts that create a project, set a version, wait for CI or protect git are gone, because other tools do this work or each project does it in its own way
+  - `project-setup`: one skill for a new and for an existing project. It replaces `project-migrate` and the old `project-setup`. **Caution: use the new name.** `project-migrate` does not start anymore. The skill selects no stack. When the user gives instructions for the installation, it puts them into the plan and follows them, in a new project and in an existing one
+  - `knowledge.md`: Claude asks when an instruction of the user breaks a rule. The rule was in `work-with-user.md`
+  - `workflow.md` of the template has only a `TODO:`. `project-setup` fills it with the process that the project has and with the answers of the user. A project that has the file keeps its text
+  - `knowledge.md`: Claude asks when `workflow.md` has no answer for a step
+  - `project-update-shared`: finds the old names of the plugin and its skills in the documents of the project and proposes a replacement
+- Removed:
+  - The scaffold of a new project in `project-setup`: the questions about the stack, the tools and the tests
+  - The skills `project-version` and `project-wait-ci`. **Caution: look at `.claude/workflow.md`.** When it names one of them, write the command of the project there, for example `npm version` or `gh pr checks <number> --watch`
+  - `work-with-user.md` from `.claude/shared`. **Caution: it had the rules about permissions, the plan and the report.** Without it, only `workflow.md` and the settings of Claude Code say what needs a question. To keep the rules, keep the file as a file of the project, or move it to `~/.claude/rules`. In the other case, remove its import from `CLAUDE.md` and the links to it from `workflow.md`
+  - `code-style.md` from the template. A project that has the file keeps it
+  - The hook before a push, the question about a file with secrets before a commit, and the `ask` rules of the template. **Caution: protect the main branch on the server.** The `ask` rules that a project has already stay there
+
 ### 3.0.0
 
 - Changed:

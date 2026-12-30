@@ -50,7 +50,6 @@ How a change goes from the branch to the release. The file belongs to the projec
 
 The general rules of the work. The section `Shared rules and exceptions` of `knowledge.md` says how to change them.
 
-- @shared/work-with-user.md
 - @shared/language.md
 - @shared/knowledge.md
 

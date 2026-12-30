@@ -55,7 +55,7 @@ The submission needs a paid Claude plan and a GitHub account that is connected t
 
 ### The first submission
 
-1. Try `project-setup`, `project-migrate` and one feature up to the merge in real projects.
+1. Try `project-setup` in a new and in an existing project, and one feature up to the merge in real projects.
 2. Push the repository to the address in `plugin.json`. It can stay private during the review, and must be public before the listing goes live.
 3. Open [claude.ai/directory/manage](https://claude.ai/directory/manage), then select `Submit new` and `Plugin bundle`.
 4. Write the repository, and leave the branch empty: the directory then follows the default branch.

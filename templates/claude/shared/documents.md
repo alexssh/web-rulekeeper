@@ -19,7 +19,7 @@ The place of each fact is in [`knowledge.md`](knowledge.md), and the language is
 ## `workflow.md`
 
 `.claude/workflow.md` is the process of the project. Claude loads it in each session, so keep it short.
-The template proposes the sections `Branches`, `Permissions`, `Commit and push`, `Review`, `Pull request`, `CI`, `Merge` and `Release`.
+The usual sections are `Branches`, `Permissions`, `Commit and push`, `Review`, `Pull request`, `CI`, `Merge` and `Release`.
 
 - Change, add or remove a section when the process of the project differs. The project decides the form of this file.
 - Write what the agent does, what it asks and where it stops. The commands stay in `CLAUDE.md`.

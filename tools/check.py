@@ -19,7 +19,7 @@ MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 CHANGELOG = ROOT / "CHANGELOG.md"
 UNPUBLISHED = "Unpublished"
 PUBLISHED_DIRS = ("skills", "references", "templates", "agents", "hooks", "scripts")
-SKIP_DIRS = {".git", "node_modules", "__pycache__"}
+SKIP_DIRS = {".git", ".bak", "node_modules", "__pycache__"}
 
 
 def files(suffix):

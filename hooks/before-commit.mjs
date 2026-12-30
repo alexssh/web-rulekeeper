@@ -2,9 +2,7 @@
 //
 // - A broken rule file stops the commit, one time for each problem and three times at most in a session. The next try
 //   goes through, so the agent can't get into a loop when the user wants the commit as it is.
-// - A new file that usually has secrets gives the decision to the user, each time: a commit goes to the remote at once.
 // - New code that no rule file names gives a reminder, one time in a session. It never stops the commit.
-import { git } from '../scripts/shared/git.mjs'
 import { changedFiles, checkRules, globToRegExp, rulesFor } from '../scripts/rules-check.mjs'
 import { gitCommands } from './shared/git-command.mjs'
 import { openMemory } from './shared/memory.mjs'
@@ -13,8 +11,6 @@ import { answer, ownProject, run } from './shared/run-hook.mjs'
 const MAX_STOPS = 3
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|s?css|less|html)$/
 const TEST = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec|stories)\./
-const SECRET = /(^|\/)(\.env(\.[\w.-]+)?|[^/]+\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519))$/
-const EXAMPLE = /[.-](example|sample|template|dist)$/
 
 run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
   const [commit] = gitCommands(command, 'commit', cwd)
@@ -42,19 +38,9 @@ run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
       permissionDecisionReason: `web-rulekeeper: the files of this project have broken rules after this change:\n${list}\nFix them in the same commit by the skill web-rulekeeper:project-write-rules. When the user wants the commit as it is, run the same command again: it goes through.`,
     })
   }
-  const context = broken.length ? `web-rulekeeper: the commit goes through with broken rules. Name them in the report:\n${list}` : undefined
-
-  const staged = new Set(git(root, 'diff', '--cached', '--name-only', '--relative', '-z').out.split('\0'))
-  const addsAll = gitCommands(command, 'add', cwd).length > 0
-  const secrets = added.filter((file) => SECRET.test(file) && !EXAMPLE.test(file) && (addsAll || staged.has(file)))
-  if (secrets.length) {
-    return answer('PreToolUse', {
-      permissionDecision: 'ask',
-      permissionDecisionReason: `web-rulekeeper: these new files usually have secrets, and the commit can take them:\n${secrets.map((file) => `- ${file}`).join('\n')}\nSay no, and add them to .gitignore, when they have a password, a key or a token.`,
-      additionalContext: context,
-    })
+  if (broken.length) {
+    return answer('PreToolUse', { additionalContext: `web-rulekeeper: the commit goes through with broken rules. Name them in the report:\n${list}` })
   }
-  if (context) return answer('PreToolUse', { additionalContext: context })
 
   if (first || changed.some((file) => file.startsWith('.claude/rules/')) || memory.known.includes('reminder')) return
   const bare = rulesFor(rules, added).uncovered.filter((file) => CODE.test(file) && !TEST.test(file) && file.includes('/'))

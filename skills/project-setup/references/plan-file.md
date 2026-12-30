@@ -19,7 +19,7 @@ Do the steps in order, and mark each one with `[x]` when it's done. Ask the user
 
 ## Rules
 
-- Change no code: no fix, no format, no new name. Write a problem that you find into `.claude/rules/gaps.md`.
+- Change no code: no fix, no format, no new name. Only step 3 can change it, when the user asked for this. Write a problem that you find into `.claude/rules/gaps.md`.
 - Lose nothing: each rule, setting and text of the user goes to its place in the table.
 - Ask for a yes before each commit, each pull request and each merge. This plan is not a yes for them. A request for the pull request and its merge together is the yes for both. The yes to a commit includes its push, when there is a remote. Push to the main branch only the first commit of the repository.
 - Delete nothing: `.project-migration-backup`, a copy that a tool keeps, and this file stay until the user deletes them by hand.
@@ -59,23 +59,22 @@ Do the steps in order, and mark each one with `[x]` when it's done. Ask the user
 
 - [ ] 1. Git: <the commands for the branch>. Hide `.project-migration.md` and `.project-migration-backup` from git: `node "<full path>/scripts/migration.mjs" hide`
 - [ ] 2. Backup: `node "<full path>/scripts/migration.mjs" backup`. Ask the user when it fails.
-- [ ] 3. Tools: <the install command of each tool, or "none">
+- [ ] 3. Installation and tools: <each command from the instructions of the user, then the install command of each tool, or "none">
 - [ ] 4. Documents: `node "<full path>/scripts/template.mjs" copy --main <path>`, or the command of the tool. <The files to compare by hand, and the shared files to skip>
 - [ ] 5. Move: each line of the table. Then fill the list of the rules: `node "<full path>/scripts/template.mjs" index`
-- [ ] 6. Settings: `node "<full path>/scripts/template.mjs" settings`. <The rules to remove again, or "nothing">
-- [ ] 7. Main document and `.claude/workflow.md`: <the text of each section, or the facts for it>
-- [ ] 8. Versions and CI: <the changes>
-- [ ] 9. Config of the tools: <the file and its content of each tool, or "none">
-- [ ] 10. Scripts: <the new line of `package.json`>
-- [ ] 11. Gaps and exceptions: <the lines to add>
-- [ ] 12. Check that nothing is lost: `node "<full path>/scripts/migration.mjs" compare`, then `node "<full path>/scripts/rules-check.mjs"`, `node "<full path>/scripts/language-check.mjs"` and `git status`. <What is allowed to differ>
-- [ ] 13. Run the check of the documents, when a tool brought one, and the checks of the project. Compare them with the results above. Fix the check of the documents three rounds at most, then ask the user.
-- [ ] 14. Report to the user. Ask about the commit `Add the documents for Claude` and its push to <the branch>. After it, go on by `.claude/workflow.md`. Tell the user to delete `.project-migration-backup`, a copy that a tool keeps, and this file by hand when everything works.
+- [ ] 6. Main document and `.claude/workflow.md`: <the text of each section, or the facts for it>
+- [ ] 7. Versions and CI: <the changes>
+- [ ] 8. Config of the tools: <the file and its content of each tool, or "none">
+- [ ] 9. Scripts: <the new line of `package.json`>
+- [ ] 10. Gaps and exceptions: <the lines to add>
+- [ ] 11. Check that nothing is lost: `node "<full path>/scripts/migration.mjs" compare`, then `node "<full path>/scripts/rules-check.mjs"`, `node "<full path>/scripts/language-check.mjs"` and `git status`. <What is allowed to differ>
+- [ ] 12. Run the check of the documents, when a tool brought one, and the checks of the project. Compare them with the results above. Fix the check of the documents three rounds at most, then ask the user.
+- [ ] 13. Report to the user. Ask about the commit `Add the documents for Claude` and its push to <the branch>. After it, go on by `.claude/workflow.md`. Tell the user to delete `.project-migration-backup`, a copy that a tool keeps, and this file by hand when everything works.
 
 ## Done
 
 - The check of the documents, when a tool brought one, shows no problem and no warning, or each problem that stays is in `gaps.md` and the user knows it.
 - The checks of the project have the same result as before, or a better one. A failure that only `.project-migration-backup` causes doesn't count.
-- `git diff --stat` shows only documents, configs, `package.json` and the lockfile.
+- `git diff --stat` shows only documents, configs, `package.json`, the lockfile and the files that step 3 names.
 - Each line of the table has its place.
 ```

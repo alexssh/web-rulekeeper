@@ -8,5 +8,8 @@
 # Environment
 .env
 
+# Removed parts of the plugin, only on this computer
+.bak/
+
 # Python
 __pycache__/
