@@ -1,6 +1,6 @@
 // Runs before each shell command, and acts only on `git commit` in a project with the template of this plugin.
 //
-// - A broken rule file stops the commit, one time for each problem and three times at most in a session. The next try
+// - An error in a rule file, such as a broken link, stops the commit, one time for each problem and three times at most in a session. The next try
 //   goes through, so the agent can't get into a loop when the user wants the commit as it is.
 // - New code that no rule file names gives a reminder, one time in a session. It never stops the commit.
 import { changedFiles, checkRules, globToRegExp, rulesFor } from '../scripts/rules-check.mjs'
@@ -35,11 +35,11 @@ run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
     memory.save({ known: [...new Set([...memory.known, ...keys])], stops: memory.stops + 1 })
     return answer('PreToolUse', {
       permissionDecision: 'deny',
-      permissionDecisionReason: `web-rulekeeper: the files of this project have broken rules after this change:\n${list}\nFix them in the same commit by the skill web-rulekeeper:project-write-rules. When the user wants the commit as it is, run the same command again: it goes through.`,
+      permissionDecisionReason: `web-rulekeeper: the documents of this project have errors after this change, for example a broken link or a glob without a file:\n${list}\nFix them in the same commit by the skill web-rulekeeper:project-write-rules. When the user wants the commit as it is, run the same command again: it goes through.`,
     })
   }
   if (broken.length) {
-    return answer('PreToolUse', { additionalContext: `web-rulekeeper: the commit goes through with broken rules. Name them in the report:\n${list}` })
+    return answer('PreToolUse', { additionalContext: `web-rulekeeper: the commit goes through with errors in the documents. Name them in the report:\n${list}` })
   }
 
   if (first || changed.some((file) => file.startsWith('.claude/rules/')) || memory.known.includes('reminder')) return

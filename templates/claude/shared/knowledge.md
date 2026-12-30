@@ -13,7 +13,7 @@ Where a fact or a rule goes, and how to keep it true. The language conventions a
 | How to write the JSDoc and the comments                                                        | `.claude/rules/documentation.md` |
 | One case where a rule does not apply                                                           | `.claude/rules/exceptions.md`    |
 | A word of the project and the words that it replaces                                           | `.claude/references/glossary.md` |
-| A thing that is wrong, not measured or not built                                               | `.claude/rules/gaps.md`          |
+| A thing that is wrong, not measured, not built or not decided                                  | `.claude/rules/gaps.md`          |
 | One component, hook or function                                                                | Its JSDoc                        |
 | The reason of one line of the code                                                             | A comment next to the line       |
 | A procedure of many steps for the agent                                                        | A skill in `.claude/skills`      |
@@ -59,10 +59,13 @@ The rules are a part of the change, as the code is.
 - Write only a decision that the code does not show and that a later change can break. Most small changes have none.
 - Put the rule into the file that covers the feature, the larger feature or the area. Add the new files of the feature to its `paths`.
 - Create a rule file only when no file covers the subject. Add its line to `index.md`.
-- Write the rule, its reason and its limit in two or three sentences. Do not describe how the code works.
+- Write the rule and its reason in one or two sentences. Write a limit as an item of its own.
+- Do not describe how the code works.
 - Change or remove the rule that the change makes false.
 - Ask the user for the reason when you do not know it. Do not guess a reason.
-- Do not ask for permission before you write into the rule file of a feature or an area. The files that apply to the whole project still need it, and so does `workflow.md`.
+- Do not ask for permission before you write into the rule file of a feature or an area. The files that apply to the whole project still need it, and so do `workflow.md` and the glossary.
+- Write into `gaps.md` without a question.
+- Show the user each new or changed rule and gap before the commit.
 
 ## Gaps
 

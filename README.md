@@ -48,7 +48,7 @@ You can also ask in your own words, in any language:
 - `/web-rulekeeper:project-setup`: adds the documents in `.claude` to a project, new or existing. It keeps your rules, settings, skills and docs. It changes no code, except when you give instructions for an installation: it follows them. It can save the plan to `.project-migration.md` for another session or model. At the end it asks the open questions, writes what stays open into `gaps.md`, and shows a list of what is left for you. It deletes nothing: you delete the backup by hand.
 - `/web-rulekeeper:project-write-rules`: writes the rules of a feature or of the project, the exceptions and the open points. Claude also uses it during the work on a feature, so that the rules change together with the code. It works in any web repository.
 - `/web-rulekeeper:project-review`: reviews a change or the project against its own rules, with the commands that the project names. It changes no file.
-- `/web-rulekeeper:project-update-shared`: brings the new version of the shared rules from the plugin into `.claude/shared`. It keeps your changes, brings the changes of the plugin, and asks about each file where both differ, and about each file that the plugin added or removed. A shared file that became a file of your project moves there with your changes.
+- `/web-rulekeeper:project-update-shared`: brings the new version of the shared rules from the plugin into `.claude/shared`. It keeps your changes, brings the changes of the plugin, and asks about each file where both differ. The plan names each file that the plugin added or removed, and the skill asks when you have a choice about its rules. A shared file that became a file of your project moves there with your changes.
 - `/web-rulekeeper:project-audit-rules`: audits the rules themselves: contradictions, duplicates, false facts, rules that no file uses or that the code ignores, and rules that load in each session without a need. It changes no file.
 
 ## What the plugin changes
@@ -65,8 +65,8 @@ The skills change files only after you agree to a plan or to a change. One case 
 ## What runs on your computer
 
 - **Scripts**: the skills run the files of the folder `scripts` with Node. They work only with the files of the project and with git.
-- **Agent** `rule-reviewer`: `project-review` starts one for each group of rules, ten at most, when two or more rule files apply or when the same session wrote the changes. It can only read files.
-- **Hook before a commit**: acts only on `git commit`, and checks the rule files of the project. It stops a commit that leaves a broken rule, one time for each problem and three times at most in a session. It also reminds Claude of new code that no rule file names. It keeps a small file in the temporary folder of the system, so that it doesn't repeat itself.
+- **Agent** `rule-reviewer`: `project-review` starts one for each group of rules, ten at most, when two or more rule files apply or when the same session wrote the changes. `project-audit-rules` can start it to check the facts of more than ten rule files. It can only read files.
+- **Hook before a commit**: acts only on `git commit`, and checks the rule files of the project. It stops a commit that leaves an error in these files, for example a link that opens nothing, a `paths` that matches no file or a missing line of the index, one time for each problem and three times at most in a session. It also reminds Claude of new code that no rule file names. It keeps a small file in the temporary folder of the system, so that it doesn't repeat itself.
 - **Hook before a shell command**: names the rule files that apply to the files of the command, one time for each rule file in a session. Claude Code loads these rules itself only for its file tools and for a simple `cat`. The hook never stops a command. It keeps a small file in the temporary folder too.
 - **Hook at the start of a session**: tells Claude when the plugin has newer shared rules than the project, or older ones. After Claude shortens a long session, it lets the other hook name the rules again.
 - **Hooks of the review and the audit**: at the start of `project-review` and `project-audit-rules`, one saves the hash of each file in the temporary folder of the system and gives Claude the path. At the end of an answer, the other looks if a file changed and Claude did not compare them. It then tells Claude one time, and is silent in each other case. They find a change and don't prevent it.
@@ -81,7 +81,7 @@ The plugin collects no data and sends none: it has no server and no telemetry. I
 
 - **The skills don't appear**: start a new session, and look at `/plugin` for an error.
 - **A skill says that Node is missing**: install Node 18 or later, and open Claude Code again from a new terminal.
-- **The hook stops a commit**: it names the broken rule. Ask Claude to fix it, or to run the same commit again when you want it as it is.
+- **The hook stops a commit**: it names the error in the rule files or in another document. It does not check the code against the rules. Ask Claude to fix it, or to run the same commit again when you want it as it is.
 - **A skill says that the plugin is older than the project**: another person updated the shared rules with a newer plugin. Update the plugin in `/plugin`, then start a new session.
 - **The review doesn't see a rule**: the `paths` of the rule file don't match the files. Run `/web-rulekeeper:project-audit-rules`.
 - **A rule file is too long**: `rules-check` warns above 300 lines. Ask Claude to split it with `/web-rulekeeper:project-write-rules`.

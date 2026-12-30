@@ -11,7 +11,7 @@ Make the groups in the plan. `rules-check.mjs` prints them for `--changed` and `
 
 Then change them by these rules:
 
-- Add a rule file that applies by its `Connections` to the group of the same subject. Make no group above ten.
+- Add a rule file that applies by its `Connections` to the group of the same subject. Make ten groups at most.
 - Put the rules of a package in the group of the same subject. Use the group `shared` when no group has this subject.
 - Give one group to one agent.
 

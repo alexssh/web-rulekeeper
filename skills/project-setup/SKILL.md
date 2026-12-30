@@ -203,11 +203,11 @@ Then offer the commit by the section [Git](../../references/setup-and-migration.
 
 ### The open questions
 
-Claude does not load `gaps.md`, so an open point that is only there gets lost.
+Claude does not load `gaps.md`, so a rule for its work that is only there gets lost.
 
 1. Collect what is still open: each `TODO:` that `rules-check.mjs` names, each question without an answer, each section of [the workflow](../../references/setup-and-migration.md#the-workflow) that the project needs and that has no text, and each fact that you could not check.
 2. Ask them in one message, with a proposed answer for each. "Later" is an answer too. Don't ask a question again that the user already answered or put off.
-3. Write each answer into its document, and leave no `TODO:`. Write what stays open into `gaps.md`, in the section `## Not decided`: the question, the document that gets the answer, and what Claude does until then. Add the section when it is not there. Then run `rules-check.mjs` again.
+3. Write each answer into its document, and leave no `TODO:`. Write what stays open into `gaps.md`, in the section `## Not decided`: the question and the document that gets the answer. Add the section when it is not there. When the open question changes the work of Claude, write what Claude does until then into the document that gets the answer, in one line. Then run `rules-check.mjs` again.
 4. Show the list at the end of the report. Take only the lines that are true for this project, and leave the list out when there are none:
 
 ```md

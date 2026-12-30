@@ -11,9 +11,9 @@ Change a file only after the user agrees to the text, unless the user already ga
 
 During the work on a feature, the rules are a part of the change:
 
-- When the rules of the project let you write them without a question, for example in `.claude/shared/knowledge.md`, write them and show them in the report. The user accepts them together with the code.
+- When the rules of the project let you write them without a question, for example in `.claude/shared/knowledge.md`, write them and show them before the commit. This is also true for a line in the open points. The user accepts them together with the code.
 - Without such a rule, show the text at the end of the change and ask one time.
-- An exception, a change of a shared rule and a change of a rule for the whole project, for example `code-style.md` or `workflow.md`, always need a yes first.
+- An exception, a change of a shared rule and a change of a rule for the whole project, for example `code-style.md`, `workflow.md` or the glossary, always need a yes first.
 
 ## Know the project
 
@@ -46,7 +46,7 @@ Take them from the code, not from memory or from the name of a folder:
 - **Connections**: what the imports don't show: an event, a storage key, a route, a setting, a file that a script reads by name.
 - **Decisions**: what the user said, and what the code does on purpose. Ask about a reason that you can't see. A false reason is worse than none.
 
-A claim such as "other code reads this key" needs a place that you can name: search for it first. When nothing reads the key, or a limit is stored and never checked, tell the user. It's often a bug: propose a line in the open points, not a rule.
+A claim such as "other code reads this key" needs a place that you can name: search for it first. When nothing reads the key, or a limit is stored and never checked, tell the user. It's often a bug, so it belongs in the open points and not in a rule.
 
 ## 3. Write the file
 
@@ -126,13 +126,14 @@ An exception is for one case where the rule stays. When the rule is wrong for th
 
 ## Open points
 
-Write what is wrong or unfinished in the place that the project has for it, such as `gaps.md`. When the project uses an issue tracker for it, give the user the text and create no issue yourself. When there is neither, propose `.claude/rules/gaps.md` with three sections:
+Write what is wrong or unfinished in the place that the project has for it, such as `gaps.md`. When the project uses an issue tracker for it, give the user the text and create no issue yourself. When there is neither, propose `.claude/rules/gaps.md` with four sections:
 
 | Section                  | What goes there                                                          |
 | ------------------------ | ------------------------------------------------------------------------ |
 | `Known wrong, not fixed` | A bug or a wrong behavior that stays for now                             |
 | `Not measured`           | A claim that nobody checked: a limit, a speed, the behavior of a service |
 | `Not built`              | A part that is missing on purpose, or not done yet                       |
+| `Not decided`            | An open question, and the document that gets the answer                  |
 
 ```md
 - The cart never expires: `saveCart` writes `until`, and nothing reads it. [Cart](cart.md)

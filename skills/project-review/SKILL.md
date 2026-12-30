@@ -33,9 +33,10 @@ A project can say how to review it: what to check, what to skip, which commands 
 
 - a section about the review in the main document;
 - a file about the review in `.claude/rules` or in the imported documents;
+- the section about the review in the workflow of the project, for example `Review` of `.claude/workflow.md`;
 - `REVIEW.md` in the root.
 
-The workflow of the project, for example `.claude/workflow.md`, says only when to start a review. Do not start another review from it.
+Take from the workflow only what the review checks, skips and runs. Its other steps, for example when to start a review or a security review after it, are not a part of this review: do not start another review from it.
 
 The rules of the review are stronger than the steps of this skill, except for one limit: the review changes no file. Put a step that changes files, and each part that these rules skip, in `Not verified`.
 
@@ -95,7 +96,7 @@ When the file of an import does not exist, the review does not see all the rules
 - Questions: <with the possible answers, or "none">
 ```
 
-A review is automatic when its task says "Automatic review". It asks nothing, also when the user is there. Use the scope from the task, do not show the plan, and write each question in the report.
+A review is automatic when its task says "Automatic review", or when the step of the workflow that starts it says so. It asks nothing, also when the user is there. Use the scope from the task, do not show the plan, and write each question in the report.
 
 ## 2. Run the checks
 

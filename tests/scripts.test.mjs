@@ -428,6 +428,7 @@ test('language-check selects the files', (t) => {
   assert.equal(run('--files', p.file('README.md')).problems.length, 1)
   rmSync(p.file('.claude/shared/language.md'))
   assert.match(p.tool('language-check').stdout, /Nothing to check/)
+  assert.match(p.tool('language-check', '--files', 'README.md').stdout, /Nothing to check/)
 })
 
 test('the template follows its own language', () => {

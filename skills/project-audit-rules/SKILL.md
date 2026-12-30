@@ -29,7 +29,7 @@ Find all the rules first. A project can have only some of these files:
 
 When the project has no written rules, say that there is nothing to audit, and stop. Propose the skill `web-rulekeeper:project-write-rules`.
 
-The rules of the project about its documents are the measure of the checks `Places` and `Form`, for example `.claude/shared/knowledge.md` and `.claude/shared/language.md`. Without them, check only the other subjects.
+The rules of the project about its documents are the measure of the checks `Places` and `Form`, for example `.claude/shared/knowledge.md` and `.claude/shared/language.md`. Without them, skip `Places`, and check in `Form` only for a rule that has two meanings, that nobody can check, or that has no needed reason.
 
 ## 1. Plan
 

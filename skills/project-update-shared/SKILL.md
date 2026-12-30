@@ -9,7 +9,7 @@ The project got the shared rules from the template of this plugin. This skill br
 
 - Talk in the language of the user.
 - Change nothing before the user agrees to the plan.
-- Change only the files of `.claude/shared`, the record, the lines of the shared rules in the main document, and `.claude/rules/exceptions.md` after a yes. [A file that moved into the project](#a-file-that-moved-into-the-project) also changes the files that its steps name, after a yes.
+- Change only the files of `.claude/shared`, the record, the lines of the shared rules in the main document, each link to a shared file that goes away, and `.claude/rules/exceptions.md` after a yes. [A file that moved into the project](#a-file-that-moved-into-the-project) also changes the files that its steps name, after a yes.
 - Never touch a file of `.claude/shared` that the template never had: it belongs to the project.
 - Never change `.claude/workflow.md` or a file of `.claude/rules` in another case: they belong to the project after the first copy.
 
@@ -42,27 +42,28 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" status
    When only the version differs, show the plan with the one step `record`.
 4. Do for each file what its line says:
 
-| Action   | Case                                        | What to do                                                                                                       |
-| -------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `none`   | `equal`, `you changed it`, `own`, `skipped` | Nothing. Never propose a `skipped` file again                                                                    |
-| `take`   | `author changed it`                         | Take the template file                                                                                           |
-| `add`    | `added`                                     | Add it, with its line in the main document                                                                       |
-| `delete` | `removed`                                   | Delete it, with its line in the main document                                                                    |
-| `merge`  | `both changed it`                           | [Merge it](#2-merge-a-file-that-both-changed)                                                                    |
-| `merge`  | `differs`                                   | The project has no record. Merge it [without the old text](#without-the-old-text)                                |
-| `ask`    | `name taken`                                | The project has its own file with this name. Keep it and skip the one of the template, or take the template file |
-| `ask`    | `removed, you changed it`                   | Keep it as a file of the project, or delete it                                                                   |
-| `ask`    | `you deleted it`                            | Add it again, or skip it                                                                                         |
-| `ask`    | `missing`                                   | The project has no record. Add the file, or skip it                                                              |
-| `record` | `same`, `gone`                              | Nothing. The record gets it in step 4                                                                            |
+| Action   | Case                                        | What to do                                                                                                                                                           |
+| -------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `none`   | `equal`, `you changed it`, `own`, `skipped` | Nothing. Never propose a `skipped` file again                                                                                                                        |
+| `take`   | `author changed it`                         | Take the template file                                                                                                                                               |
+| `add`    | `added`                                     | Add it, with its line in the main document                                                                                                                           |
+| `delete` | `removed`                                   | Delete it, with its line in the main document. When the changelog names more ways for its rules, ask: keep it as a file of the project, move the rules, or delete it |
+| `merge`  | `both changed it`                           | [Merge it](#2-merge-a-file-that-both-changed)                                                                                                                        |
+| `merge`  | `differs`                                   | The project has no record. Merge it [without the old text](#without-the-old-text)                                                                                    |
+| `ask`    | `name taken`                                | The project has its own file with this name. Keep it and skip the one of the template, or take the template file                                                     |
+| `ask`    | `removed, you changed it`                   | Keep it as a file of the project, or delete it                                                                                                                       |
+| `ask`    | `you deleted it`                            | Add it again, or skip it                                                                                                                                             |
+| `ask`    | `missing`                                   | The project has no record. Add the file, or skip it                                                                                                                  |
+| `record` | `same`, `gone`                              | Nothing. The record gets it in step 4.5                                                                                                                              |
 
 5. Read the sections of the changelog of the plugin after the version of the record. Use the reasons of the author in the questions.
+6. For each file that goes away, search `.claude`, `docs` and the main document for its links and imports. Put each one into the plan, with its new text.
 
 ### A file that moved into the project
 
 The changelog can say that a removed shared file is now a file of the project, for example `.claude/workflow.md` or `.claude/rules/code-style.md`. The project loses its rules when you only delete the old file. Put the move into the plan, and do it before the deletion:
 
-1. Create the new file from the text that the project has now, with its own changes. Take the form from the template of the plugin. When the project already has the new file, only compare them.
+1. Create the new file from the text that the project has now, with its own changes. Take the form from the template of the plugin only when the template has a text for this file. It has none for `code-style.md`, and only a `TODO:` for `workflow.md`: use the sections of the old files then, and leave no `TODO:`. This is also true when an older section of the changelog says to copy the file from the template. When the project already has the new file, only compare them.
 2. Put each exception from the old file into the new one, in the place of its rule. Remove it from `exceptions.md`.
 3. Move the sections of the main document that the changelog names, for example `CI`. Keep the commands there.
 4. Change each link to the old file, and the links inside the moved one. For a rule file, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" index`.
@@ -89,7 +90,7 @@ It finds the old text of the template in git, joins the changes of both sides, a
 Compare the file of the project with the template: `git diff --no-index .claude/shared/<file> "<the template file>"`.
 Nothing shows which side changed a line. Show each difference, section by section, and ask: keep the text of the project, take the text of the template, or join both. Propose an answer by the changelog of the plugin.
 
-When the user keeps the own text of a rule, propose to keep the template text and write the difference in `.claude/rules/exceptions.md`. The next update then has fewer conflicts. Don't do this without a yes.
+When the user keeps the own text of a rule, look at what the difference is. For one case where the rule stays, propose the template text and an exception in `.claude/rules/exceptions.md`: the next update then has fewer conflicts. Don't do this without a yes. When the rule is wrong for the whole project, keep the text of the project in the shared file.
 
 In each question of this update, also for the action `ask`, say what follows from each answer: how the work of Claude in the project changes, what the user loses, and what the next updates do. For example, a text of the project can conflict again, and a skipped file never comes up again.
 
@@ -105,6 +106,7 @@ Ask all questions in one message, with your proposed answer for each. Then show 
 - Add: <files, with the line in the main document>
 - Move into the project: <old file → new file, with the exceptions that go into it, or "none">
 - Delete: <files, with the line in the main document>
+- Links: <each place with a link to a file that goes away, with its new text, or "none">
 - Keep as a file of the project: <files, or "none">
 - Skip: <files with the reason, or "none">
 - Doesn't change: <files>
@@ -121,7 +123,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" take <file> <file>
 ```
 
 3. Change the list of the shared rules in the main document: add the line of each new file and remove the line of each deleted one. Take the text of a new line from the template of the main document. When the changelog says that the author changed these lines, propose the new form of the whole list, and keep the lines of the project. When the main document is `CLAUDE.md` in the root, add `.claude/` to the path.
-4. Write the record, after all files have their new text. Add only what applies:
+4. Change the links of the plan, also in `.claude/workflow.md` and `.claude/rules`. Change only the link and the words that need it.
+5. Write the record, after all files have their new text. Add only what applies:
    - `--skip "<file>=<reason>"` for each file that the user doesn't want;
    - `--unskip <file>` for a file that comes back;
    - `--keep <file>` for each file that you merged, or whose text of the project stays by the answer of the user.
@@ -136,11 +139,11 @@ Don't format `.claude/shared`: a formatted file gets another hash. Format only t
 
 ## 5. Check and finish
 
-1. Search the project for links and imports of each deleted file: in `.claude`, `docs` and the main document.
+1. Search again for links and imports of each deleted file: in `.claude`, `docs` and the main document. None stays.
 2. Read `.claude/rules/exceptions.md` and the rule files. Name each exception or rule that names a changed or deleted shared rule.
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" status`. The second must say `Up to date`.
 4. Run the check of the documents of the project, when it has one, and the group `Checks` when the main document names it. Fix the problems of steps 1 to 4 by [the fix loop](../../references/fix-loop.md).
-5. Run `git diff --stat`. Only `.claude/shared`, the record, the main document, `exceptions.md` and the files that moved into the project changed.
+5. Run `git diff --stat`. Only `.claude/shared`, the record, the main document, `exceptions.md`, the files with a link of the plan and the files that moved into the project changed.
 
 Then tell the user, in short:
 

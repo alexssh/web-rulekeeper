@@ -45,7 +45,9 @@ Write what a reader of the code cannot know, and leave out the rest:
 
 ## The size
 
-- Write a maximum of 200 lines in a rule file and in `CLAUDE.md`. Split or shorten a file above 300 lines.
+- Aim for a maximum of 200 lines in a rule file and in `CLAUDE.md`.
+- Between 200 and 300 lines, remove only what the code shows. Do not split the file for its size.
+- Split or shorten a file above 300 lines.
 - Remove first what the code shows, then split. A split of a text that nobody needs only hides it.
 
 ## The split of a rule file

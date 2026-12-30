@@ -12,10 +12,20 @@
   - `project-setup`, `project-write-rules` and `project-update-shared` fix problems by one loop, `references/fix-loop.md`: it says when the work is done and when Claude stops and asks. A round that fixed nothing also ends it
   - `project-review` and `project-audit-rules` compare the hash of each file before and after the work, with the new script `snapshot.mjs`. It finds also a second change of a file that was changed before, which `git status` doesn't show. A hook saves the hashes when the skill starts. Another one tells Claude about a change at the end of an answer, when Claude did not compare the files itself
   - `project-audit-rules`: Claude Code blocks the tools for edits until the next message of the user. **Caution: a request to audit and to fix in one message needs a second message for the fix**
-  - The texts of the skills, the references, the agent and the template are shorter. The rules stay the same. In the shared rules, `knowledge.md` and `documents.md` changed only in form
+  - The texts of the skills, the references, the agent and the template are shorter. The rules stay the same. In `knowledge.md` and `documents.md`, the rules that this section does not name changed only in form
+  - `knowledge.md`: Claude shows each new or changed rule and gap before the commit. It writes into `gaps.md` without a question, and asks before a change of the glossary. A rule has one or two sentences with its reason, as `language.md` says, and a limit is an item of its own
+  - `documents.md`: says what to do with a file between 200 and 300 lines
+  - `gaps.md` has the section `Not decided`. What Claude does until the answer goes into the document that gets the answer, because Claude does not load `gaps.md`
+  - `project-setup`: asks if the review starts at once, and writes the words `Automatic review` into `workflow.md`. **Caution: without these words in `workflow.md`, the review shows its plan and waits**
+  - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
   - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:
   - `project-review`: when an agent stops at its limit of turns, the files that it did not check go in `Not verified`. Before, they could look checked
+  - `project-update-shared`: changes the links to a deleted shared file, also in `workflow.md` and in the rule files. It asks before it deletes a file when the changelog gives a choice for its rules
+  - `project-update-shared`: an update from a version before 2.0.0 makes `workflow.md` and `code-style.md` from the old files of the project, because the template has no text for them now
+  - `language-check.mjs`: checks nothing in a project without `language.md`, also with `--files`. Before, a review of a list of files used the rules of the plugin there
+  - `project-setup`: a project with only `.cursor/rules` or `.github/copilot-instructions.md` counts as an existing one
+  - `project-audit-rules`: finds rules with two meanings also in a project without `knowledge.md`
 - Removed:
   - The search for the old name of the plugin in `project-update-shared`. **Caution: when you update from `frontend-rulekeeper`, change the old name in the documents of the project by hand**
   - The scaffold of a new project in `project-setup`: the questions about the stack, the tools and the tests

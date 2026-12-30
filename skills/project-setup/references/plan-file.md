@@ -21,7 +21,7 @@ Do the steps in order, and mark each one with `[x]` when it's done. Ask the user
 
 - Change no code: no fix, no format, no new name. Only step 3 can change it, when the user asked for this. Write a problem that you find into `.claude/rules/gaps.md`.
 - Lose nothing: each rule, setting and text of the user goes to its place in the table.
-- Ask for a yes before each commit, each pull request and each merge. This plan is not a yes for them. A request for the pull request and its merge together is the yes for both. The yes to a commit includes its push, when there is a remote. Push to the main branch only the first commit of the repository.
+- Ask for a yes before each commit, each pull request and each merge. This plan is not a yes for them. A request for the pull request and its merge together is the yes for both. The yes to a commit includes its push, when there is a remote. Push to the main branch only the first commit of the repository, or when the section `Workflow` of the decisions says that the project works in the main branch.
 - Delete nothing: `.project-migration-backup`, a copy that a tool keeps, and this file stay until the user deletes them by hand.
 - Don't use `git reset --hard`, `git clean`, `git restore`, `git checkout` of a file or `git stash`. Remove your own wrong change with an edit.
 - Run a tool only as a local command: `./node_modules/.bin/<command>`, or a script of `package.json`. Don't use a command that can download another package with the same name.
@@ -69,7 +69,7 @@ Do the steps in order, and mark each one with `[x]` when it's done. Ask the user
 - [ ] 10. Gaps and exceptions: <the lines to add>
 - [ ] 11. Check that nothing is lost: `node "<full path>/scripts/migration.mjs" compare`, then `node "<full path>/scripts/rules-check.mjs"`, `node "<full path>/scripts/language-check.mjs"` and `git status`. <What is allowed to differ>
 - [ ] 12. Run the check of the documents, when a tool brought one, and the checks of the project. Compare them with the results above. Fix by the rule about rounds above.
-- [ ] 13. Open questions: ask the user in one message about each `TODO:` and each question without an answer: <the questions that are open now>. Write the answers into their documents, and the rest into `gaps.md`, in the section `## Not decided`.
+- [ ] 13. Open questions: ask the user in one message about each `TODO:` and each question without an answer: <the questions that are open now>. Write the answers into their documents, and the questions that stay open into `gaps.md`, in the section `## Not decided`. Write what Claude does until then into the document that gets the answer, because Claude does not load `gaps.md`.
 - [ ] 14. Report to the user, with a list of what is left for the user: the open decisions with their files, the protection of the main branch, the read of `documentation.md`, the first feature. Ask about the commit `Add the documents for Claude` and its push to <the branch>. After it, go on by `.claude/workflow.md`. Tell the user to delete `.project-migration-backup`, a copy that a tool keeps, and this file by hand when everything works.
 
 ## Done

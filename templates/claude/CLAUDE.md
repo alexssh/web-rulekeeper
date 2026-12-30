@@ -61,7 +61,7 @@ Claude does not load this file. Read it at its moment:
 
 - [Rules](rules/index.md) - the features and the areas of the project, one file for each. Read the file of a feature before work on it or a review of it. Claude loads this list without an import.
 - [Exceptions](rules/exceptions.md) - the cases where a rule does not apply. An exception is stronger than each other rule.
-- [Gaps](rules/gaps.md) - what is wrong, not measured or not built. Read it when you plan work, because Claude does not load it.
+- [Gaps](rules/gaps.md) - what is wrong, not measured, not built or not decided. Read it when you plan work, because Claude does not load it.
 
 ### More documents
 

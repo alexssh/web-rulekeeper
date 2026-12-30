@@ -4,12 +4,12 @@ The rules of `project-setup` for a new and for an existing project. The skill sa
 
 ## A new project or an existing one
 
-| The folder has                                                                                                                                        | The project |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Code, also a fresh scaffold                                                                                                                           | Existing    |
-| A document for an agent: `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, or any file in `.claude` other than `settings.local.json`                          | Existing    |
-| A `package.json` with an entry in `dependencies` or `devDependencies`                                                                                 | Existing    |
-| None of these. A `package.json` without both, or a `.claude` with only `settings.local.json`, changes nothing: `npm init` and Claude Code create them | New         |
+| The folder has                                                                                                                                                                                      | The project |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Code, also a fresh scaffold                                                                                                                                                                         | Existing    |
+| A document for an agent: `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.cursorrules`, `.cursor/rules`, `.github/copilot-instructions.md`, or any file in `.claude` other than `settings.local.json` | Existing    |
+| A `package.json` with an entry in `dependencies` or `devDependencies`                                                                                                                               | Existing    |
+| None of these. A `package.json` without both, or a `.claude` with only `settings.local.json`, changes nothing: `npm init` and Claude Code create them                                               | New         |
 
 ## Instructions of the user
 
@@ -135,7 +135,7 @@ Take the answers from the files, the history of git and the user. Ask only what 
 
 1. **Branches**: a branch for each change, one permanent branch such as `dev`, or work in the main branch? What is the main branch?
 2. **Permissions**: what can Claude do without a question: a commit, a push, a pull request, a merge? What does it never do?
-3. **Review**: when does a review run? Propose `web-rulekeeper:project-review` before a pull request, or before the merge when the project has none. Does the project need more steps, for example a security review, e2e tests or a check by hand?
+3. **Review**: when does a review run? Propose `web-rulekeeper:project-review` before a pull request, or before the merge when the project has none. Does it start at once, or show its plan first and wait for a yes? Propose to start at once. Does the project need more steps, for example a security review, e2e tests or a check by hand?
 4. **Merge**: through a pull request or not, and with a merge commit, a squash or a rebase?
 5. **CI**: what starts it, what does it do after the merge, and what does Claude do when it fails?
 6. **Release**: how does a version look, who publishes it, and does a release get a git tag? Only for a project [with versions](#versions).
@@ -144,9 +144,10 @@ Then write the file by the answers, in the place of the `TODO:`:
 
 - Write a short section for each answer, with what Claude does, what it asks and where it stops. Leave out a section that the project doesn't need.
 - Write the language of the commits and the pull requests.
+- When the review starts at once, write its task into the section `Review` with these words: `Automatic review of the branch`. Without them, `web-rulekeeper:project-review` shows its plan and waits.
 - Don't add a step that nobody named or agreed to.
 - Make sure that each skill and command that the file names exists.
-- Write an answer "not decided yet" into the section `## Not decided` of `gaps.md`, and not into this file. Claude then asks at this step.
+- For an answer "not decided yet", write the question into the section `## Not decided` of `gaps.md`. Write only one line about the step into this file, for example `The merge is not decided. Ask the user before it.`
 - When the user decides nothing, remove the `TODO:` and write one line: `The process is not decided. Ask the user before each commit, push, pull request, merge and release.`
 
 `workflow.md` is a text for Claude and not a lock: it stops no push to the main branch and no force push. When the main branch needs protection, tell the user about the protected branches of the server and the `permissions` of `.claude/settings.json`.
@@ -163,11 +164,13 @@ When the user or the old documents have rules for the code, write them into `.cl
 
 ## Versions
 
-**Without versions**, also when the user hasn't decided:
+**Without versions**:
 
 - Remove the group `Release` in the main document, and write no section `Release` into `workflow.md`.
 - Create no `CHANGELOG.md` and no scripts for a release, and don't bring the subject up again.
 - Leave the number in `package.json` as it is.
+
+**Not decided yet**: do the same for now. The question is one of the open questions at the end of the skill: ask it there one time, unless the user put it off already. Then it stays in `gaps.md`.
 
 **With versions**:
 
@@ -224,17 +227,17 @@ When the main branch has another name, for example `master`, use that name. When
 - The yes to a commit includes its push, when there is a remote. Say it in the question, with the name of the branch. This is also true for the first commit in the main branch.
 - Make one commit for the whole work, after all checks pass.
 - Show the files before the commit. Leave out `node_modules`, the build and each file with a secret, such as `.env`: the commit goes to the remote at once.
-- Write the message in English, or in the [language](#the-language) that the user selected, as one command of a maximum of 72 characters. The skill names it.
+- Write the message in English, or in the [language](#the-language) that the user selected, as one sentence in the imperative, for example `Add the cart`, with a maximum of 72 characters. The skill names it.
 - Ask the user to set the name and the email when git doesn't have them. Don't set them yourself.
 
 ### After the commit
 
-| Where the commit is           | What to do                                                                                                                                                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| In the main branch, a remote  | Push the main branch at once: without it, a pull request has nothing to compare with                                                                                                     |
-| In the main branch, no remote | Say that a push and a pull request need a remote. Go on with [A project without a remote](#a-project-without-a-remote)                                                                   |
-| In another branch, a remote   | Push the branch, then go on by `.claude/workflow.md` of the project                                                                                                                      |
-| In another branch, no remote  | Offer to merge it into the local main branch                                                                                                                                             |
+| Where the commit is           | What to do                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| In the main branch, a remote  | Push the main branch at once: without it, a pull request has nothing to compare with                                   |
+| In the main branch, no remote | Say that a push and a pull request need a remote. Go on with [A project without a remote](#a-project-without-a-remote) |
+| In another branch, a remote   | Push the branch, then go on by `.claude/workflow.md` of the project                                                    |
+| In another branch, no remote  | Offer to merge it into the local main branch                                                                           |
 
 - Never use a force push, and don't change commits that exist.
 - Don't create the repository on GitHub. Tell the user how, when they ask.
