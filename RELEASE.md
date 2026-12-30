@@ -24,7 +24,14 @@ Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add th
    node --test tests/*.test.mjs
    ```
 
-3. Try the changed skills, agents and hooks in a test project: `claude --plugin-dir <this folder>`.
+3. Run [the evals](evals/README.md) of the changed skills, agents and hooks, and read each failed run. They use the limits of your Claude plan:
+
+   ```bash
+   node evals/run.mjs smoke
+   node evals/run.mjs --all --runs 3
+   ```
+
+   Then try the change in a test project: `claude --plugin-dir <this folder>`.
 4. Set the version:
 
    ```bash

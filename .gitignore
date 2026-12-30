@@ -13,3 +13,6 @@
 
 # Python
 __pycache__/
+
+# Results of the evals
+evals/results/
