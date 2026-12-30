@@ -24,7 +24,6 @@ import { hash, isFile, read, readJson, walk } from './shared/files.mjs'
 import { git, projectRoot } from './shared/git.mjs'
 import { fail, parseArgs, start } from './shared/command-line.mjs'
 import { INDEX, indexLines, parseRule, ruleHeading } from './rules-check.mjs'
-import { compare } from './shared/version.mjs'
 
 const SHARED = '.claude/shared'
 
@@ -39,6 +38,13 @@ export function readRecord(root) {
   // The record is a file of the project, so its version can have any text. Only a real version goes on.
   const version = /^\d+\.\d+\.\d+$/.test(record.version) ? record.version : null
   return { ...record, version, files: record.files ?? {}, skipped: record.skipped ?? {} }
+}
+
+/** Negative when `a` is lower than `b`. Both have the form x.y.z. */
+export function compare(a, b) {
+  const [left, right] = [a, b].map((text) => text.split('.').map(Number))
+  const at = left.findIndex((number, i) => number !== right[i])
+  return at < 0 ? 0 : left[at] - right[at]
 }
 
 /** True when another computer with a newer plugin wrote the shared rules of the project. */

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { checkBlock, checkLanguage, jsdocBlocks, markdownBlocks, readGlossary } from '../scripts/language-check.mjs'
 import { hash, walk } from '../scripts/shared/files.mjs'
 import { globToRegExp, parseRule, reviewGroups } from '../scripts/rules-check.mjs'
-import { compare } from '../scripts/shared/version.mjs'
+import { compare } from '../scripts/template.mjs'
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 

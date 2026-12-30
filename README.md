@@ -56,7 +56,7 @@ You can also ask in your own words, in any language:
 
 ## Skills
 
-- `/web-rulekeeper:project-setup`: adds the documents in `.claude` to a project, new or existing. It keeps your rules, settings, skills and docs. It changes no code, except when you give instructions for an installation: it follows them. It can save the plan to `.project-migration.md` for another session or model. It deletes nothing: at the end you delete the backup by hand.
+- `/web-rulekeeper:project-setup`: adds the documents in `.claude` to a project, new or existing. It keeps your rules, settings, skills and docs. It changes no code, except when you give instructions for an installation: it follows them. It can save the plan to `.project-migration.md` for another session or model. At the end it asks the open questions, writes what stays open into `gaps.md`, and shows a list of what is left for you. It deletes nothing: you delete the backup by hand.
 - `/web-rulekeeper:project-write-rules`: writes the rules of a feature or of the project, the exceptions and the open points. Claude also uses it during the work on a feature, so that the rules change together with the code. It works in any web repository.
 - `/web-rulekeeper:project-review`: reviews a change or the project against its own rules, with the commands that the project names. It changes no file.
 - `/web-rulekeeper:project-update-shared`: brings the new version of the shared rules from the plugin into `.claude/shared`. It keeps your changes, brings the changes of the plugin, and asks about each file where both differ, and about each file that the plugin added or removed. A shared file that became a file of your project moves there with your changes.

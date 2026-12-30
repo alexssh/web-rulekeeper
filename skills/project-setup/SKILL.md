@@ -37,7 +37,8 @@ A file such as `migration.md` or `MIGRATION.md` is a document of the project, no
 4. Prepare git by the section [Git](../../references/setup-and-migration.md#git), then do the installation by [Instructions of the user](../../references/setup-and-migration.md#instructions-of-the-user).
 5. Copy and fill [the template](../../references/setup-and-migration.md#the-template). Write only facts of this project, and put each open point into `gaps.md`. A new project has no backup and no comparison.
 6. Run `rules-check.mjs` and `language-check.mjs` as in step 5.5, then the checks of the project when it has some. Stop the fixes after three rounds, and ask the user.
-7. Tell the user what the project has now, each check with its result, and what is not decided. Offer the commit with the message `Set up the project`.
+7. Do [The open questions](#the-open-questions).
+8. Tell the user what the project has now and each check with its result, then show the list `Left for you`. Offer the commit with the message `Set up the project`.
 
 ## 1. Look at the project
 
@@ -182,15 +183,39 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/migration.mjs" compare
 1. Run the check of the documents, when a tool brought one, and fix what it shows. Stop after three rounds: name each problem that stays in the report and in `gaps.md`, and ask the user. When a warning needs a change that the user refused, leave it and name it in the report.
 2. Run the checks of the project, and compare them with step 1. A formatter or a linter that reads the backup can fail on it: name it in the report. Don't delete the folder for this. A failure that only the backup causes counts as the same result as in step 1.
 
+3. Do [The open questions](#the-open-questions), before the report and the commit.
+
 Then tell the user, in short:
 
 - what the project has now, and what moved where;
 - what was dropped, with the yes of the user;
 - each check with its result, and what you couldn't check;
-- what is in `gaps.md`, with the parts of the checks that are off.
+- what is in `gaps.md`, with the parts of the checks that are off;
+- the list `Left for you`.
 
 Then offer the commit by the section [Git](../../references/setup-and-migration.md#git), with the message `Add the documents for Claude`.
 
 **The old files stay.** Don't delete `.project-migration-backup`, `.project-migration.md` and a copy that a tool keeps, and don't offer to do it. Tell the user to delete them by hand, after some days of work without a problem. Say that they can be the only copy of the files that were not in git, for example `settings.local.json`, and that git doesn't see them.
+
+### The open questions
+
+The user can skip a question of the plan, and new ones come up during the work. Claude does not load `gaps.md`, so an open point that is only there gets lost.
+
+1. Collect what is still open: each `TODO:` that `rules-check.mjs` names, each question without an answer, each section of [the workflow](../../references/setup-and-migration.md#the-workflow) that the project needs and that has no text, and each fact that you could not check.
+2. Ask them in one message, with a proposed answer for each. "Later" is an answer too. Don't ask a question again that the user already answered or put off.
+3. Write each answer into its document, and leave no `TODO:`. Write what stays open into `gaps.md`, in the section `## Not decided`: the question, the document that gets the answer, and what Claude does until then. Add the section when it is not there. Then run `rules-check.mjs` again.
+4. Show the list at the end of the report. Take only the lines that are true for this project, and leave the list out when there are none:
+
+```md
+**Left for you**
+
+- Decide: <the question>. The answer goes into `<file>`
+- Protect the branch `<main branch>` on the server: <when it has a remote, and the user did not say that it is protected>
+- Read `.claude/rules/documentation.md`, and change what does not fit: <when it has the standard text>
+- Describe the first feature with `web-rulekeeper:project-write-rules`: <when no rule file describes a feature>
+- Delete `.project-migration-backup` by hand after some days of work: <when the backup exists>
+```
+
+### The next steps
 
 At the end, propose the next steps, and start none of them: `web-rulekeeper:project-audit-rules` finds contradictions and duplicates among the moved rules, `web-rulekeeper:project-review` compares the code with the new rules, and `web-rulekeeper:project-write-rules` describes the features. After them the user can turn the check of the old texts on, folder by folder.

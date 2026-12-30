@@ -147,7 +147,7 @@ Then write the file by the answers, in the place of the `TODO:`:
 - Write the language of the commits and the pull requests.
 - Don't add a step that nobody named or agreed to.
 - Make sure that each skill and command that the file names exists.
-- Write an answer "not decided yet" into `gaps.md`, and not into this file. Claude then asks at this step.
+- Write an answer "not decided yet" into `gaps.md`, in the section `## Not decided`, and not into this file. Claude then asks at this step, and the skill shows the point to the user at the end.
 - When the user decides nothing, remove the `TODO:` and write one line: `The process is not decided. Ask the user before each commit, push, pull request, merge and release.`
 
 `workflow.md` is a text for Claude and not a lock. The plugin doesn't stop a push to the main branch or a force push. When the main branch needs protection, tell the user about the protected branches of the server and the `permissions` of `.claude/settings.json`.

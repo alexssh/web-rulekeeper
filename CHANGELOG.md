@@ -5,6 +5,7 @@
 - Changed:
   - The plugin only keeps the rules of a project now. The parts that create a project, set a version, wait for CI or protect git are gone, because other tools do this work or each project does it in its own way
   - `project-setup`: one skill for a new and for an existing project. It replaces `project-migrate` and the old `project-setup`. **Caution: use the new name.** `project-migrate` does not start anymore. The skill selects no stack. When the user gives instructions for the installation, it puts them into the plan and follows them, in a new project and in an existing one
+  - `project-setup`: asks the open questions at the end, writes what stays open into `gaps.md`, and shows a list of what is left for the user
   - `knowledge.md`: Claude asks when an instruction of the user breaks a rule. The rule was in `work-with-user.md`
   - `workflow.md` of the template has only a `TODO:`. `project-setup` fills it with the process that the project has and with the answers of the user. A project that has the file keeps its text
   - `knowledge.md`: Claude asks when `workflow.md` has no answer for a step

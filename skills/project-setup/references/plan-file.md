@@ -69,7 +69,8 @@ Do the steps in order, and mark each one with `[x]` when it's done. Ask the user
 - [ ] 10. Gaps and exceptions: <the lines to add>
 - [ ] 11. Check that nothing is lost: `node "<full path>/scripts/migration.mjs" compare`, then `node "<full path>/scripts/rules-check.mjs"`, `node "<full path>/scripts/language-check.mjs"` and `git status`. <What is allowed to differ>
 - [ ] 12. Run the check of the documents, when a tool brought one, and the checks of the project. Compare them with the results above. Fix the check of the documents three rounds at most, then ask the user.
-- [ ] 13. Report to the user. Ask about the commit `Add the documents for Claude` and its push to <the branch>. After it, go on by `.claude/workflow.md`. Tell the user to delete `.project-migration-backup`, a copy that a tool keeps, and this file by hand when everything works.
+- [ ] 13. Open questions: ask the user in one message about each `TODO:` and each question without an answer: <the questions that are open now>. Write the answers into their documents, and the rest into `gaps.md`, in the section `## Not decided`.
+- [ ] 14. Report to the user, with a list of what is left for the user: the open decisions with their files, the protection of the main branch, the read of `documentation.md`, the first feature. Ask about the commit `Add the documents for Claude` and its push to <the branch>. After it, go on by `.claude/workflow.md`. Tell the user to delete `.project-migration-backup`, a copy that a tool keeps, and this file by hand when everything works.
 
 ## Done
 
