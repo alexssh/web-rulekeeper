@@ -107,7 +107,7 @@ A review is automatic when its task says "Automatic review". It asks nothing, al
 
 ## 2. Run the checks
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. It writes the hash of each file outside the project. Without Node, save the result of `git status`, and write in `Not verified` that a second change of a changed file stays unseen.
+1. Find the path of the snapshot: a hook of the plugin saves the hash of each file when this skill starts, and names the path. When no hook named one, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. Without Node, save the result of `git status`, and write in `Not verified` that a second change of a changed file stays unseen.
 2. Run the checks of the plan and save the result of each one.
 
 ## 3. Find the problems

@@ -516,3 +516,47 @@ test('snapshot names each change, also in a file that was changed before', (t) =
   p.commit()
   assert.match(p.tool('snapshot', 'compare', second).stdout, /- the commit: /)
 })
+
+test('the hooks of the snapshot speak only about a change that nobody compared', (t) => {
+  const p = project(t, { 'a.txt': '1', 'b.txt': '1' })
+  p.commit()
+  const files = []
+  t.after(() => files.forEach((file) => rmSync(path.dirname(file), { recursive: true, force: true })))
+  const begin = (input) => {
+    const found = p.hook('snapshot-start', input)
+    if (!found) return null
+    files.push(found.additionalContext.match(/skill is (.+)$/)[1])
+    return found
+  }
+  const typed = { hook_event_name: 'UserPromptExpansion', command_name: 'web-rulekeeper:project-review' }
+  const called = { hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill: 'web-rulekeeper:project-audit-rules' } }
+  const stop = () => p.hook('snapshot-stop', { hook_event_name: 'Stop' })
+
+  assert.equal(stop(), null)
+  assert.equal(begin({ ...called, tool_input: { skill: 'web-rulekeeper:project-setup' } }), null)
+  assert.equal(begin({ ...typed, command_name: 'project-review' }), null)
+
+  // The user types the skill. The plan ends the first answer without a change, and the snapshot stays open.
+  assert.equal(begin(typed).hookEventName, 'UserPromptExpansion')
+  assert.equal(stop(), null)
+  p.write('.claude/settings.local.json', '{}')
+  assert.equal(stop(), null)
+  p.write('a.txt', '2')
+  assert.match(stop().additionalContext, /- changed: "a\.txt"\n/)
+  assert.equal(stop(), null)
+
+  // Claude starts the skill and compares the files itself.
+  assert.equal(begin(called).hookEventName, 'PreToolUse')
+  p.write('a.txt', '3')
+  assert.equal(p.tool('snapshot', 'compare', files.at(-1)).status, 1)
+  assert.equal(stop(), null)
+
+  // The main agent can change files while a subagent reviews.
+  assert.ok(begin({ ...called, agent_id: 'a1' }))
+  p.write('a.txt', '4')
+  assert.equal(stop(), null)
+
+  begin(called)
+  for (let i = 0; i < 12; i++) p.write(`new/${i}.txt`, '')
+  assert.match(stop().additionalContext, /- and 2 more\n/)
+})

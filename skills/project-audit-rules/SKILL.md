@@ -59,7 +59,7 @@ An audit is automatic when its task says "Automatic audit". Use the scope from t
 
 ## 2. Read the rules
 
-First run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. It writes the hash of each file outside the project.
+First find the path of the snapshot: a hook of the plugin saves the hash of each file when this skill starts, and names the path. When no hook named one, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints.
 
 Read the full text of each file of the scope, its frontmatter included. Write down for each rule file:
 
