@@ -1,6 +1,6 @@
 # The fix loop
 
-How to fix the problems that the checks show, and when to stop. The skill names the checks.
+The skill names the checks.
 
 - **Goal**: the checks show no problem that your change caused.
 - **One round**: fix the problems, then run again each check that failed. A fix counts only after a check that ran after it.

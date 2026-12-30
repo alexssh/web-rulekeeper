@@ -39,12 +39,11 @@ The files of `.claude/shared` belong to the project, so the project can change t
 
 ## The workflow
 
-`.claude/workflow.md` says how a change goes from the branch to the release. It belongs to the project, and an update of the plugin does not change it.
+`.claude/workflow.md` belongs to the project, and an update of the plugin does not change it.
 
 - Ask the user when it has no answer for a step, and propose to write the answer there. Do not use a usual practice as the answer.
-- Write each rule of the process there, from the branches to the release. Do not repeat it in `CLAUDE.md`.
-- Change the file itself when the process changes. Do not write an exception for it.
-- Ask the user before the change.
+- Write each rule of the process there. Do not repeat it in `CLAUDE.md`.
+- Change the file itself when the process changes, after a yes of the user. Do not write an exception for it.
 
 ## The form of the documents
 
@@ -58,8 +57,7 @@ The rules are a part of the change, as the code is.
 
 - Write a rule in the same change that makes the decision. Do not wait for a request of the user.
 - Write only a decision that the code does not show and that a later change can break. Most small changes have none.
-- Put the rule into the file that covers the feature, the larger feature or the area. A new feature is often a part of one of them.
-- Add the new files of the feature to `paths` of that file.
+- Put the rule into the file that covers the feature, the larger feature or the area. Add the new files of the feature to its `paths`.
 - Create a rule file only when no file covers the subject. Add its line to `index.md`.
 - Write the rule, its reason and its limit in two or three sentences. Do not describe how the code works.
 - Change or remove the rule that the change makes false.

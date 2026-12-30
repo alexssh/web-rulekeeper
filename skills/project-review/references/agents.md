@@ -1,7 +1,6 @@
 # Mode: agents
 
-Each agent compares the scope with one group of rules, and you check the result.
-An agent with one subject reads its rules with more care. The mode costs more than `one model`.
+Each agent compares the scope with one group of rules, and you check the result. The mode costs more than `one model`, but an agent with one subject reads its rules with more care.
 
 ## Groups
 
@@ -18,16 +17,13 @@ Then change them by these rules:
 
 ## Steps
 
-1. Start all the agents in one message, with the type `web-rulekeeper:rule-reviewer`. It only reads, and it knows the task and the format of its answer. Give each agent:
-   - the files of its group, or their diff;
-   - the main document, the rules of the review, the rules of its group, and the glossary and the exceptions when the project has them.
-
-   Give the path of each document. The agent starts without the main document and its imports, so name also each imported document to the group `shared`.
-   The agent has no shell, so write the diff into its task.
+1. Start all the agents in one message, with the type `web-rulekeeper:rule-reviewer`. The agent knows the task and the format of its answer. Give each agent:
+   - the files of its group, or their diff. The agent has no shell, so write the diff into its task;
+   - the path of each document: the main document, the rules of the review, the rules of its group, and the glossary and the exceptions when the project has them. For the group `shared`, name also each imported document: the agent starts without them.
 
 2. Read the place and the rule of each candidate. A smaller model makes more mistakes, so do not report a candidate without this check.
 3. Make a problem from each true candidate. Put each false one in `Rejected candidates` with the reason. Reject it only for what the rule or the code says. When you wrote the code, your own intention is not a reason: report a doubtful candidate as a problem.
-4. Look if each answer is complete. An agent stops at its limit of turns, and its answer is then partial. An answer is complete only when it has the lines `Rules read` and `Not checked`, and no mark that it is partial.
+4. Look if each answer is complete: it has the lines `Rules read` and `Not checked`, and no mark that it is partial. An agent that stops at its limit of turns gives a partial answer.
    - Continue or start again an agent that failed, gave no result or gave a partial one, one time at most. Give a new agent only the files that are left.
    - Check the candidates of a partial answer as usual.
    - Put in `Not verified` each file and rule that no complete answer covers, and each one from `Not checked`. When you can't see which files a partial answer covers, put the whole group there. No candidate for a file is not a proof that somebody checked it.

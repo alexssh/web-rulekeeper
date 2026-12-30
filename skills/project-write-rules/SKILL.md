@@ -5,16 +5,19 @@ description: 'Write and maintain the rules that an agent follows in a project: o
 
 # Write the rules of a project
 
-This skill has the steps to find, write and check a rule, and a form for a project that has none yet.
-The project is stronger than the skill: when it has rules about its documents, or rule files in another form, follow them.
+The project is stronger than this skill: when it has rules about its documents, or rule files in another form, follow them.
 
 Change a file only after the user agrees to the text, unless the user already gave it. A fix that the user selected from a report, with its text, is the agreement.
 
-During the work on a feature, the rules are a part of the change. When the rules of the project let you write them without a question, for example in `.claude/shared/knowledge.md`, write them and show them in the report: the user accepts them together with the code. Without such a rule, show the text at the end of the change and ask one time. An exception, a change of a shared rule and a change of a rule for the whole project, for example `code-style.md` or `workflow.md`, always need a yes first.
+During the work on a feature, the rules are a part of the change:
+
+- When the rules of the project let you write them without a question, for example in `.claude/shared/knowledge.md`, write them and show them in the report. The user accepts them together with the code.
+- Without such a rule, show the text at the end of the change and ask one time.
+- An exception, a change of a shared rule and a change of a rule for the whole project, for example `code-style.md` or `workflow.md`, always need a yes first.
 
 ## Know the project
 
-Look at what the project has before you write. Don't expect a certain set of files:
+Look at what the project has before you write. A project can have only some of these files:
 
 | What              | Where to look                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -23,7 +26,7 @@ Look at what the project has before you write. Don't expect a certain set of fil
 | How to write      | The documents about the language, the docs and the place of each fact, for example in `.claude` or `docs`    |
 | The other lists   | An index of the rules, the exceptions, the open points, a glossary                                           |
 
-Claude usually has the main document and its imports in the context already. Read the ones that aren't there.
+Read the ones that aren't in the context already.
 
 A project without `.claude/rules` can keep a short rule in its main document. Propose the folder when the rule belongs to one feature or folder: Claude then loads the rule only for these files. Create it after a yes.
 
@@ -43,11 +46,11 @@ Take them from the code, not from memory or from the name of a folder:
 - **Connections**: what the imports don't show: an event, a storage key, a route, a setting, a file that a script reads by name.
 - **Decisions**: what the user said, and what the code does on purpose. Ask about a reason that you can't see. A false reason is worse than none.
 
-A claim such as "other code reads this key" needs a place that you can name: search for it first. If nothing reads the key, or a limit is stored and never checked, tell the user. It's often a bug: propose a line in the open points, not a rule.
+A claim such as "other code reads this key" needs a place that you can name: search for it first. When nothing reads the key, or a limit is stored and never checked, tell the user. It's often a bug: propose a line in the open points, not a rule.
 
 ## 3. Write the file
 
-Use the form of the other rule files of the project. When there are none, use the form below. Only the start is fixed, and the rest is free. The text is an example: write the first sentence from your own feature.
+Use the form of the other rule files of the project. When there are none, use the form below. Only the start is fixed. The text is an example:
 
 ```md
 ---
@@ -80,7 +83,7 @@ Write what a reader of the code can't know: a limit, a prohibition, the reason o
 
 ### Split or shorten a file
 
-Do it when the user asks, or propose it when a file has more than 300 lines, or when its parts have different `paths` and a task usually needs only one part. `rules-check.mjs` names the files above the limit.
+Do it when the user asks. Propose it when a file has more than 300 lines, or when its parts have different `paths` and a task usually needs only one part.
 
 1. Read how to split, shorten and link in `.claude/shared/documents.md`. When the project doesn't have this file, read `${CLAUDE_PLUGIN_ROOT}/templates/claude/shared/documents.md`.
 2. Show the plan and wait for a yes: each new file with its `paths`, its sections and its number of lines, and the links that change.
@@ -89,15 +92,15 @@ Do it when the user asks, or propose it when a file has more than 300 lines, or 
 
 ## 4. Update the index
 
-Do this step when the project has an index. Without one, propose it when there are many rule files, and create it after a yes.
+Without an index, propose one when there are many rule files, and create it after a yes.
 
-Follow the form of its lines. By default, the index is `.claude/rules/index.md`, and it has one line for each rule file, in the order of the file names, with the title and the first sentence of the file:
+Follow the form of its lines. By default, the index is `.claude/rules/index.md`. It has one line for each rule file, in the order of the file names, with the title and the first sentence of the file:
 
 ```md
 - [Cart](cart.md): The life of a cart: where it is stored, when it expires, and who can change it.
 ```
 
-For an index in this form, this command adds, changes and removes the lines by the rule files, and keeps each other line:
+For an index in this form, this command updates the lines by the rule files, and keeps each other line:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" index
@@ -107,7 +110,11 @@ For an index in another form, change the line by hand when you add, rename or de
 
 ## Exceptions
 
-An exception is stronger than each other rule, so add one only after the user agrees. Say first what the rule no longer protects in this case, and what a change of the rule itself does instead. Write it in the file of the project for exceptions. When there is none, propose `.claude/rules/exceptions.md`, or a note next to the rule. It's for one case where the rule stays. When the rule is wrong for the whole project, change the rule itself. An exception names the rule, the case and the reason:
+An exception is for one case where the rule stays. When the rule is wrong for the whole project, change the rule itself.
+
+- Add an exception only after the user agrees, because it is stronger than each other rule. Say first what the rule no longer protects in this case, and what a change of the rule itself does instead.
+- Write it in the file of the project for exceptions. When there is none, propose `.claude/rules/exceptions.md`, or a note next to the rule.
+- Name the rule, the case and the reason:
 
 ```md
 - American spelling: use the British spelling in `docs/uk`. The readers of these pages are in the United Kingdom.
@@ -119,7 +126,7 @@ An exception is stronger than each other rule, so add one only after the user ag
 
 ## Open points
 
-Write what is wrong or unfinished in the place that the project has for it: a file such as `gaps.md`. When the project uses an issue tracker for it, give the user the text and create no issue yourself. When there is neither, propose `.claude/rules/gaps.md` with three sections:
+Write what is wrong or unfinished in the place that the project has for it, such as `gaps.md`. When the project uses an issue tracker for it, give the user the text and create no issue yourself. When there is neither, propose `.claude/rules/gaps.md` with three sections:
 
 | Section                  | What goes there                                                          |
 | ------------------------ | ------------------------------------------------------------------------ |
@@ -137,12 +144,10 @@ Write what is wrong or unfinished in the place that the project has for it: a fi
 
 ## Check
 
-1. Run the checks of the project for its documents. Their commands are in the main document, usually in a section such as `Commands`, or in the scripts of `package.json`. Read the script first, and run only a check that changes no file.
-2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"`. It checks the globs, the links of each Markdown file, the imports, the index, the commands and the rules of the packages. Fix each problem of your files, and name the others in the report.
-3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/language-check.mjs" --changed HEAD`. It checks the language of the changed texts, and it does nothing in a project without `.claude/shared/language.md`. The results are hints: fix the true ones in your own lines.
+1. Run the checks of the project for its documents. Their commands are in the main document or in the scripts of `package.json`. Read the script first, and run only a check that changes no file.
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"`. Fix each problem of your files, and name the others in the report.
+3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/language-check.mjs" --changed HEAD`. It does nothing in a project without `.claude/shared/language.md`. The results are hints: fix the true ones in your own lines.
 
-   Fix the problems of steps 1 to 3 by [the fix loop](../../references/fix-loop.md).
-
-   Without Node, do these checks by hand.
+Fix the problems by [the fix loop](../../references/fix-loop.md). Without Node, do the checks of steps 2 and 3 by hand.
 
 Then tell the user which files changed, which checks ran, and which facts you took from the code without a confirmation.

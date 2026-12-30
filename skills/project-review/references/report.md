@@ -1,6 +1,6 @@
 # Report
 
-When the project has its own rules for a report, for example in a document about the work with the user or in the rules of the review, follow them. This file has the parts of a review.
+When the project has its own rules for a report, for example in the rules of the review, follow them. This file has the parts of a review.
 
 ## Types of problems
 
@@ -28,7 +28,7 @@ When the project has its own rules for a report, for example in a document about
 ## Proposed changes
 
 - Write one change without a letter. Give a letter to each change when there are two or more, and recommend one with the reason. The user selects: do not make a change because you recommend it.
-- Write the consequences of each change with a letter: what it gives, what it costs or leaves open, and what else must change. The user selects by them, so write them for this project. For one change without a letter, write them only when it does more than fix the problem.
+- Write the consequences of each change with a letter, for this project: what it gives, what it costs or leaves open, and what else must change. For one change without a letter, write them only when it does more than fix the problem.
 - Recommend none when the files do not show if the rule or the code is wrong, or which of two rules is right. Write `Recommended: none`, and what the user must decide first.
 - Propose the skill `web-rulekeeper:project-write-rules` for a change of a rule.
 - Propose a change of the rule when it is wrong for the whole project.
