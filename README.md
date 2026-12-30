@@ -17,17 +17,6 @@ Run these commands in Claude Code:
 
 Then start a new session.
 
-### Update from `frontend-rulekeeper`
-
-The plugin had the name `frontend-rulekeeper` before version 3.0.0. Remove the old one, then install the new one with the commands above:
-
-```
-/plugin uninstall frontend-rulekeeper@frontend-rulekeeper
-/plugin marketplace remove frontend-rulekeeper
-```
-
-Then run `/web-rulekeeper:project-update-shared` in each project that uses the plugin. It finds the old name in the documents of the project, for example in `.claude/workflow.md`, and proposes the new one.
-
 ### Requirements
 
 - Claude Code on macOS, Linux or Windows.

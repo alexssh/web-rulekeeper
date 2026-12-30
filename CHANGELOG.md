@@ -9,8 +9,9 @@
   - `knowledge.md`: Claude asks when an instruction of the user breaks a rule. The rule was in `work-with-user.md`
   - `workflow.md` of the template has only a `TODO:`. `project-setup` fills it with the process that the project has and with the answers of the user. A project that has the file keeps its text
   - `knowledge.md`: Claude asks when `workflow.md` has no answer for a step
-  - `project-update-shared`: finds the old names of the plugin and its skills in the documents of the project and proposes a replacement
+  - `project-setup`, `project-write-rules` and `project-update-shared` fix problems by one loop, `references/fix-loop.md`: it says when the work is done and when Claude stops and asks. A round that fixed nothing also ends it
 - Removed:
+  - The search for the old name of the plugin in `project-update-shared`. **Caution: when you update from `frontend-rulekeeper`, change the old name in the documents of the project by hand**
   - The scaffold of a new project in `project-setup`: the questions about the stack, the tools and the tests
   - The skills `project-version` and `project-wait-ci`. **Caution: look at `.claude/workflow.md`.** When it names one of them, write the command of the project there, for example `npm version` or `gh pr checks <number> --watch`
   - `work-with-user.md` from `.claude/shared`. **Caution: it had the rules about permissions, the plan and the report.** Without it, only `workflow.md` and the settings of Claude Code say what needs a question. To keep the rules, keep the file as a file of the project, or move it to `~/.claude/rules`. In the other case, remove its import from `CLAUDE.md` and the links to it from `workflow.md`

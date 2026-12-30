@@ -93,7 +93,7 @@ Read `shared/language.md`, `shared/knowledge.md` and `shared/documents.md` of th
 node "<plugin>/scripts/language-check.mjs"
 ```
 
-Fix each true problem of the texts that you wrote, in three rounds at most. The results are hints, so leave a sentence when the script is wrong about it. Don't change a text of the user for it without a yes.
+Fix each true problem of the texts that you wrote by [the fix loop](fix-loop.md). The results are hints, so leave a sentence when the script is wrong about it. Don't change a text of the user for it without a yes.
 
 The skill `web-rulekeeper:project-write-rules` adds the rule files later.
 

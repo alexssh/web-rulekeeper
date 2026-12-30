@@ -36,7 +36,7 @@ A file such as `migration.md` or `MIGRATION.md` is a document of the project, no
 3. Show the plan of step 3 without the lines `Table` and `Dropped`, and with the line `Installation: <each command, package and changed file, or "none">`. Wait for the yes.
 4. Prepare git by the section [Git](../../references/setup-and-migration.md#git), then do the installation by [Instructions of the user](../../references/setup-and-migration.md#instructions-of-the-user).
 5. Copy and fill [the template](../../references/setup-and-migration.md#the-template). Write only facts of this project, and put each open point into `gaps.md`. A new project has no backup and no comparison.
-6. Run `rules-check.mjs` and `language-check.mjs` as in step 5.5, then the checks of the project when it has some. Stop the fixes after three rounds, and ask the user.
+6. Run `rules-check.mjs` and `language-check.mjs` as in step 5.5, then the checks of the project when it has some. Fix by [the fix loop](../../references/fix-loop.md).
 7. Do [The open questions](#the-open-questions).
 8. Tell the user what the project has now and each check with its result, then show the list `Left for you`. Offer the commit with the message `Set up the project`.
 
@@ -175,12 +175,12 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/migration.mjs" compare
 2. `Old lines that no new document has`: name the new place of each line. It has other words now, another document says the same, or the user dropped it. Move each line without a place. `0 old lines compared` is correct only for a project without old documents.
 3. `Files that only the backup has`: each one is a loss, unless the plan moves it. Bring it back from the backup.
 4. `Other files that differ` and `Settings that the project lost or changed`: the values of the user are in the new file. Put back each one that the user didn't drop. A skill of the user in this list must have its old text again. The command ends with an error while a line, a file or a value has no place: this is correct when you named the new place of each one.
-5. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"`. It finds a second main document, a `TODO:` that stays, wrong links and wrong `paths`. Fix what the migration caused. Write a problem of an old text in `gaps.md`. For a package with rules that no document names, ask the user: link them with the moment to read them, or write in `gaps.md` why not. Import them only when each task needs them and the package is inside the repository: Claude skips an import from outside without an approval. Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/language-check.mjs"`, and fix only the true problems of the texts that you wrote. Stop the fixes of this section after three rounds, and ask the user.
+5. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"`. It finds a second main document, a `TODO:` that stays, wrong links and wrong `paths`. Fix what the migration caused. Write a problem of an old text in `gaps.md`. For a package with rules that no document names, ask the user: link them with the moment to read them, or write in `gaps.md` why not. Import them only when each task needs them and the package is inside the repository: Claude skips an import from outside without an approval. Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/language-check.mjs"`, and fix only the true problems of the texts that you wrote. Fix by [the fix loop](../../references/fix-loop.md).
 6. Run `git status` and `git diff --stat`. Only documents, configs, `package.json`, the lockfile and the files that the instructions of the user name changed. When you changed another file, remove only your own change, with an edit. Don't use `git restore`, `git checkout` or `git stash`: the file can have changes of the user that git doesn't have.
 
 ## 6. Finish
 
-1. Run the check of the documents, when a tool brought one, and fix what it shows. Stop after three rounds: name each problem that stays in the report and in `gaps.md`, and ask the user. When a warning needs a change that the user refused, leave it and name it in the report.
+1. Run the check of the documents, when a tool brought one, and fix what it shows by [the fix loop](../../references/fix-loop.md). Name each problem that stays in the report and in `gaps.md`. When a warning needs a change that the user refused, leave it and name it in the report.
 2. Run the checks of the project, and compare them with step 1. A formatter or a linter that reads the backup can fail on it: name it in the report. Don't delete the folder for this. A failure that only the backup causes counts as the same result as in step 1.
 
 3. Do [The open questions](#the-open-questions), before the report and the commit.

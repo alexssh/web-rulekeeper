@@ -10,9 +10,9 @@ This skill brings the changes of the author and keeps the changes of the user. W
 
 - Talk in the language of the user.
 - Change nothing before the user agrees to the plan.
-- Change only the files of `.claude/shared`, the record, the lines of the shared rules in the main document, and `.claude/rules/exceptions.md` after a yes. [A file that moved into the project](#a-file-that-moved-into-the-project) and [the old names](#the-old-names) also change the files that their steps name.
+- Change only the files of `.claude/shared`, the record, the lines of the shared rules in the main document, and `.claude/rules/exceptions.md` after a yes. [A file that moved into the project](#a-file-that-moved-into-the-project) also changes the files that its steps name.
 - Never touch a file of `.claude/shared` that the template never had: it belongs to the project.
-- Never change `.claude/workflow.md` or a file of `.claude/rules`: they belong to the project after the first copy, and the record doesn't have them. The only cases are `exceptions.md`, [a file that moved into the project](#a-file-that-moved-into-the-project) and [the old names](#the-old-names), each after a yes.
+- Never change `.claude/workflow.md` or a file of `.claude/rules`: they belong to the project after the first copy, and the record doesn't have them. The only cases are `exceptions.md` and [a file that moved into the project](#a-file-that-moved-into-the-project), each after a yes.
 
 ## The files
 
@@ -36,7 +36,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" status
 ```
 
 3. Stop in these cases:
-   - `Up to date`: tell the user. Look for [the old names](#the-old-names) first.
+   - `Up to date`: tell the user.
    - `Update the plugin first`: the project has newer rules than this plugin. An update from here brings the old ones back. Tell the user to update the plugin.
    - The project has no `.claude/shared`: switch to `web-rulekeeper:project-setup`.
 
@@ -68,20 +68,6 @@ The changelog can say that a removed shared file is now a file of the project, f
 3. Move the sections of the main document that the changelog names, for example `CI`. Keep the commands there.
 4. Change each link to the old file, and the links inside the moved one. For a rule file, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" index`.
 5. Show the user where each rule went.
-
-### The old names
-
-Before version 3.0.0 the plugin had the name `frontend-rulekeeper`. A skill with the old name does not start, and no file of `.claude/shared` shows the problem.
-
-1. Search the files of the project that are in git for `frontend-rulekeeper`: `git grep -n frontend-rulekeeper`.
-2. Put each file into the plan. Propose `web-rulekeeper` for the names of the skills and the agent, for example in `.claude/workflow.md`, for the commands of the install, and for the address of the repository.
-3. Leave a text about the past as it is, for example a changelog. Leave the record too: the command `record` writes the new name.
-
-The plugin also renamed and lost skills. A document of the project that names one sends Claude to nothing. Search for `project-migrate`, `project-version` and `project-wait-ci` with `git grep -n`, and propose for each place:
-
-- `project-migrate`: `web-rulekeeper:project-setup`.
-- `project-version`: the tool or the steps that the project uses for its version.
-- `project-wait-ci`: the command of the CI service, for example `gh pr checks <number> --watch`.
 
 ## 2. Merge a file that both changed
 
@@ -120,7 +106,6 @@ Ask all questions in one message, with your proposed answer for each. Then show 
 - Add: <files, with the line in the main document>
 - Move into the project: <old file → new file, with the exceptions that go into it, or "none">
 - Delete: <files, with the line in the main document>
-- Old names: <files, with the new text, or "none">
 - Keep as a file of the project: <files, or "none">
 - Skip: <files with the reason, or "none">
 - Doesn't change: <files>
@@ -155,8 +140,8 @@ Don't format the files of `.claude/shared`: a formatted file gets another hash. 
 1. Search the project for links and imports of each deleted file: in `.claude`, `docs` and the main document.
 2. Read `.claude/rules/exceptions.md` and the rule files. Name each exception or rule that names a changed or deleted shared rule.
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" status`. The first finds links and imports of a deleted file, and the second says `Up to date`.
-4. Run the check of the documents of the project, when it has one, and the group `Checks` when the main document names it. Stop the fixes of steps 1 to 4 after three rounds, and ask the user.
-5. Run `git diff --stat`. Only `.claude/shared`, the record, the main document, `exceptions.md`, the files that moved into the project and the files with the old names changed.
+4. Run the check of the documents of the project, when it has one, and the group `Checks` when the main document names it. Fix the problems of steps 1 to 4 by [the fix loop](../../references/fix-loop.md).
+5. Run `git diff --stat`. Only `.claude/shared`, the record, the main document, `exceptions.md` and the files that moved into the project changed.
 
 Then tell the user, in short:
 

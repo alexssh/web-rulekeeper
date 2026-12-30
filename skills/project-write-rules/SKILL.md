@@ -141,7 +141,7 @@ Write what is wrong or unfinished in the place that the project has for it: a fi
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs"`. It checks the globs, the links of each Markdown file, the imports, the index, the commands and the rules of the packages. Fix each problem of your files, and name the others in the report.
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/language-check.mjs" --changed HEAD`. It checks the language of the changed texts, and it does nothing in a project without `.claude/shared/language.md`. The results are hints: fix the true ones in your own lines.
 
-   Stop the fixes of steps 1 to 3 after three rounds, and name each problem that stays.
+   Fix the problems of steps 1 to 3 by [the fix loop](../../references/fix-loop.md).
 
    Without Node, do these checks by hand.
 
