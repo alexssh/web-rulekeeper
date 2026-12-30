@@ -1,6 +1,6 @@
 ---
 name: project-update-shared
-description: 'Update the shared rules of a project in .claude/shared to the current template of the web-rulekeeper plugin. Keeps the changes of the user, brings the changes of the plugin author, and asks about each file where both changed, and about each file that the author added or removed. Use it when the user asks to update, sync, pull or refresh the shared rules, the shared documents or the template of .claude, or to get the new rules of the plugin. Not for a project without .claude/shared: use web-rulekeeper:project-setup. Not for the rules of one feature: use web-rulekeeper:project-write-rules.'
+description: 'Update the shared rules of a project in .claude/shared to the current template of the web-rulekeeper plugin. Keeps the changes of the user, and asks where both sides changed a file. Use it when the user asks to update, sync or refresh the shared rules or the template of .claude, or to get the new rules of the plugin. Not for a project without .claude/shared: use web-rulekeeper:project-setup.'
 ---
 
 # Update the shared rules

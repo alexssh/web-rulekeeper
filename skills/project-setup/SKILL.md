@@ -1,6 +1,6 @@
 ---
 name: project-setup
-description: 'Add the documents for Claude in .claude to a web project, new or existing. In an existing one, bring the rules, the settings, the skills and the documentation of the user into them without a loss. Follows the instructions of the user for the installation, and adds a tool when the user names it or agrees to it. Use it when the user asks to add the documents for Claude to a project, to set up the documents of a new project, to connect or migrate a repository, or to make or run a migration plan such as .project-migration.md. Not for a fix of the code by the rules: after the migration, web-rulekeeper:project-review finds the places, and a normal task fixes them.'
+description: 'Add the documents for Claude (.claude, CLAUDE.md) to a web project, new or existing, and move the rules, the settings and the documentation that it has into them without a loss. Use it when the user asks to add or set up the documents for Claude, to connect or migrate a repository, or to make or run a migration plan such as .project-migration.md. Not for a fix of the code by the rules.'
 ---
 
 # Add the documents to a project

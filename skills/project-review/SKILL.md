@@ -1,6 +1,6 @@
 ---
 name: project-review
-description: "Review a web repository (a site, an app, a library, or a plugin) against its own written rules: CLAUDE.md or AGENTS.md, .claude/rules, the documents they import, docs, JSDoc, and the rules of installed packages. Finds code that breaks the rules, facts in the rules that the code makes false, contradictions that affect the code, and missing rules, then proposes fixes without changing any file. Use it when the user asks to review a branch, a commit, a change, a feature, a set of files, or a whole repository against the project's rules or conventions. Use it also before a pull request when the workflow of the project names it. Not for a hunt for bugs with no rules involved. Not for an audit of the rules alone, without a change of the code: use web-rulekeeper:project-audit-rules. Not for a change of the rule files: use web-rulekeeper:project-write-rules."
+description: 'Review a web repository against its own written rules: CLAUDE.md or AGENTS.md, .claude/rules, docs, JSDoc, and the rules of installed packages. Finds code that breaks the rules, false facts in the rules, contradictions and missing rules. Proposes fixes and changes no file. Use it when the user asks to review a branch, a commit, a change, a feature, files or the whole repository against the rules or conventions of the project, and before a pull request when the workflow of the project names it. Not for a hunt for bugs with no rules involved. Not for the rules alone: use web-rulekeeper:project-audit-rules.'
 ---
 
 # Review a project against its own rules

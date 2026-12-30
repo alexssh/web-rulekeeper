@@ -13,6 +13,7 @@
   - `project-review` and `project-audit-rules` compare the hash of each file before and after the work, with the new script `snapshot.mjs`. It finds also a second change of a file that was changed before, which `git status` doesn't show. A hook saves the hashes when the skill starts. Another one tells Claude about a change at the end of an answer, when Claude did not compare the files itself
   - `project-audit-rules`: Claude Code blocks the tools for edits until the next message of the user. **Caution: a request to audit and to fix in one message needs a second message for the fix**
   - The texts of the skills, the references, the agent and the template are shorter. The rules stay the same. In the shared rules, `knowledge.md` and `documents.md` changed only in form
+  - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:
   - `project-review`: when an agent stops at its limit of turns, the files that it did not check go in `Not verified`. Before, they could look checked
 - Removed:

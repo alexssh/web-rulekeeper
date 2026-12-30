@@ -1,6 +1,6 @@
 ---
 name: project-audit-rules
-description: 'Audit the rules of a web repository themselves, not the code: CLAUDE.md or AGENTS.md, .claude/rules, the shared rules, the exceptions, the open points, the glossary and the documents they import. Finds rules that contradict each other, duplicates, false facts, rules that no file uses or that the code ignores, rules that load in each session without a need, vague rules, and lists that are out of date, then proposes fixes without changing any file. Use it when the user asks to check, audit, clean up or tidy the rules, the CLAUDE.md or the .claude folder, to find contradictions or dead rules, or to see if the rules still match the project. Not for a check of a change or of the code against the rules: use web-rulekeeper:project-review. Not for a change of the rule files: use web-rulekeeper:project-write-rules.'
+description: 'Audit the rules of a web repository themselves: CLAUDE.md or AGENTS.md, .claude/rules, the shared rules, the exceptions, the open points and the glossary. Finds contradictions, duplicates, false facts, and rules that are dead, ignored, vague or loaded without a need. Proposes fixes and changes no file. Use it when the user asks to check, audit or clean up the rules, the CLAUDE.md or the .claude folder, or to see if the rules still match the project. Not for the code against the rules: use web-rulekeeper:project-review. Not for a change of the rules: use web-rulekeeper:project-write-rules.'
 disallowed-tools: Edit, Write, NotebookEdit
 ---
 
