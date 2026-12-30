@@ -82,7 +82,10 @@ When the file of an import does not exist, the review does not see all the rules
    Read the script of a check first, and use only a check that changes no file.
 
 4. Take the mode from the line `Review` of the command above: `one model` for one rule file with `paths` or none, and `agents` for two or more. Use `agents` also for a smaller number when you wrote the changes in this session: an author doesn't see the own mistakes.
-5. Show the plan and wait until the user agrees. An automatic review does not do this step.
+5. Show the plan, end your answer, and wait for the yes of the user. Only an automatic review skips this step.
+   - Before the yes, run no check of the plan, look for no problem and write no report.
+   - The request for the review is not this yes, also when a mode or a hint tells you to ask less.
+   - The yes to the plan starts the review. It is no yes to a fix, also when a report came before the plan by mistake.
 
 ```md
 **Plan: review of <scope>**
@@ -99,6 +102,8 @@ When the file of an import does not exist, the review does not see all the rules
 A review is automatic when its task says "Automatic review", or when the step of the workflow that starts it says so. It asks nothing, also when the user is there. Use the scope from the task, do not show the plan, and write each question in the report.
 
 ## 2. Run the checks
+
+Start only after the yes to the plan, or in an automatic review.
 
 1. Find the path of the snapshot: a hook of the plugin saves the hash of each file when this skill starts, and names the path. When no hook named one, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. Without Node, save the result of `git status`, and write in `Not verified` that a second change of a changed file stays unseen.
 2. Run the checks of the plan and save the result of each one.

@@ -20,6 +20,7 @@
   - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
   - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:
+  - `project-review`: ends its answer after the plan and waits for the yes of the user. Before, a review that the user started by hand often went on without the plan, and a later yes to the plan could start the fixes. An automatic review still asks nothing
   - `project-review`: when an agent stops at its limit of turns, the files that it did not check go in `Not verified`. Before, they could look checked
   - `project-update-shared`: changes the links to a deleted shared file, also in `workflow.md` and in the rule files. It asks before it deletes a file when the changelog gives a choice for its rules
   - `project-update-shared`: an update from a version before 2.0.0 makes `workflow.md` and `code-style.md` from the old files of the project, because the template has no text for them now
