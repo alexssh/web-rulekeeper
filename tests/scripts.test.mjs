@@ -486,3 +486,33 @@ test('the hook names the rules of a shell command one time', (t) => {
   assert.equal(hook('cat .claude/rules/cart.md', { agent_id: 'a2' }), undefined)
   assert.equal(hook('cat src/cart/cart.ts', { agent_id: 'a2' }), undefined)
 })
+
+test('snapshot names each change, also in a file that was changed before', (t) => {
+  const p = ready(t)
+  p.write('.gitignore', 'dist\n')
+  p.write('gone.txt', 'x')
+  p.write('logo.png', Buffer.from([0xff, 0xfe]))
+  p.write('src/cart/cart.ts', 'export const a = 1\n')
+  const save = () => p.tool('snapshot', 'save').stdout.trim().split('\n').at(-1)
+  const before = p.git('status', '--short').stdout
+  const file = save()
+  t.after(() => rmSync(path.dirname(file), { recursive: true, force: true }))
+  assert.equal(p.git('status', '--short').stdout, before)
+  p.write('dist/out.js', 'x')
+  assert.equal(p.tool('snapshot', 'compare', file).status, 0)
+
+  p.write('src/cart/cart.ts', 'export const a = 2\n')
+  p.write('logo.png', Buffer.from([0xff, 0xfd]))
+  assert.equal(p.git('status', '--short').stdout, before)
+  p.write('new.txt', 'x')
+  rmSync(p.file('gone.txt'))
+  const changed = p.tool('snapshot', 'compare', file)
+  assert.equal(changed.status, 1)
+  assert.deepEqual(changed.stdout.trim().split('\n').slice(1), ['- gone: gone.txt', '- changed: logo.png', '- new: new.txt', '- changed: src/cart/cart.ts'])
+  assert.equal(p.tool('snapshot', 'compare', 'none.json').status, 2)
+
+  const second = save()
+  t.after(() => rmSync(path.dirname(second), { recursive: true, force: true }))
+  p.commit()
+  assert.match(p.tool('snapshot', 'compare', second).stdout, /- the commit: /)
+})

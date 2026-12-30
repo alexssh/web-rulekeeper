@@ -1,12 +1,14 @@
 ---
 name: project-audit-rules
 description: 'Audit the rules of a web repository themselves, not the code: CLAUDE.md or AGENTS.md, .claude/rules, the shared rules, the exceptions, the open points, the glossary and the documents they import. Finds rules that contradict each other, duplicates, false facts, rules that no file uses or that the code ignores, rules that load in each session without a need, vague rules, and lists that are out of date, then proposes fixes without changing any file. Use it when the user asks to check, audit, clean up or tidy the rules, the CLAUDE.md or the .claude folder, to find contradictions or dead rules, or to see if the rules still match the project. Not for a check of a change or of the code against the rules: use web-rulekeeper:project-review. Not for a change of the rule files: use web-rulekeeper:project-write-rules.'
+disallowed-tools: Edit, Write, NotebookEdit
 ---
 
 # Audit the rules of a project
 
 The result is a list of problems in the rules themselves. Each problem names the rule, the place and a proposed change.
 The audit changes no file. The user selects the fixes after the report, and `web-rulekeeper:project-write-rules` makes them.
+Claude Code blocks the tools for edits only until the next message of the user, and it never blocks the shell. So change no file with a shell command, and change none after the yes to the plan.
 
 `project-review` asks "does the code follow the rules?". This skill asks "are the rules correct, useful and in agreement?". It reads the code only to check a fact or the use of a rule.
 
@@ -57,6 +59,8 @@ An audit is automatic when its task says "Automatic audit". Use the scope from t
 
 ## 2. Read the rules
 
+First run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. It writes the hash of each file outside the project.
+
 Read the full text of each file of the scope, its frontmatter included. Write down for each rule file:
 
 - its `paths`;
@@ -91,7 +95,7 @@ Do the rest of the table yourself. A check that needs the code reads only the pl
 
 - Check a name with a search of the whole repository, without `node_modules` and the build.
 - For "the code breaks a rule in most places", count the places that follow the rule and the places that break it, with a search. Report the numbers. The numbers don't show which side is right: ask the user.
-- For more than ten rule files, you can give the check of the facts to the agents `web-rulekeeper:rule-reviewer`, ten at most. Give each one some rule files and the files that their `paths` match. Take only its candidates of the type `false fact`, and check each one yourself.
+- For more than ten rule files, you can give the check of the facts to the agents `web-rulekeeper:rule-reviewer`, ten at most. Give each one some rule files and the files that their `paths` match. Take only its candidates of the type `false fact`, and check each one yourself. An agent that stops at its limit of turns gives a partial answer, without the lines `Rules read` and `Not checked`. Check the rest yourself, or put it in `Not verified`.
 
 ### Check each candidate
 
@@ -99,6 +103,8 @@ Read the place and the rule of each problem again. Remove the problem when the t
 A problem in the list of the open points or in an exception is not new: report it only when the code already changed it.
 
 ## 4. Report
+
+First run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" compare "<file>"` with the path of step 2. Name each changed file in `Not verified`, with the command that changed it when you know it. The user can also change a file during the audit. Don't restore the file. When the comparison didn't run, write it there too.
 
 Write the report in the language of the user. When the project has its own rules for a report, follow them.
 
@@ -132,7 +138,7 @@ Write the report in the language of the user. When the project has its own rules
 
 ### Format
 
-Write only this line when there are no problems and no questions:
+Write only this line when there are no problems and no questions, and `Not verified` is empty:
 
 ```md
 **No problems in the rules of <project>.** Files read: <N>. Loaded in each session: <N> lines.

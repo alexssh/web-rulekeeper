@@ -27,7 +27,10 @@ Then change them by these rules:
 
 2. Read the place and the rule of each candidate. A smaller model makes more mistakes, so do not report a candidate without this check.
 3. Make a problem from each true candidate. Put each false one in `Rejected candidates` with the reason. Reject it only for what the rule or the code says. When you wrote the code, your own intention is not a reason: report a doubtful candidate as a problem.
-4. Put the group of an agent that failed or gave no result in `Not verified`. Start it again one time at most.
+4. Look if each answer is complete. An agent stops at its limit of turns, and its answer is then partial. An answer is complete only when it has the lines `Rules read` and `Not checked`, and no mark that it is partial.
+   - Continue or start again an agent that failed, gave no result or gave a partial one, one time at most. Give a new agent only the files that are left.
+   - Check the candidates of a partial answer as usual.
+   - Put in `Not verified` each file and rule that no complete answer covers, and each one from `Not checked`. When you can't see which files a partial answer covers, put the whole group there. No candidate for a file is not a proof that somebody checked it.
 
 When you can't start agents, for example because you are a subagent, do the work of each group yourself, one group after another. Write this in the line `Mode` of the report, and also that you wrote the changes when you did.
 

@@ -107,7 +107,7 @@ A review is automatic when its task says "Automatic review". It asks nothing, al
 
 ## 2. Run the checks
 
-1. Save the result of `git status`. Without git, write in `Not verified` that the review did not compare the files.
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. It writes the hash of each file outside the project. Without Node, save the result of `git status`, and write in `Not verified` that a second change of a changed file stays unseen.
 2. Run the checks of the plan and save the result of each one.
 
 ## 3. Find the problems
@@ -134,7 +134,7 @@ Put each file that you did not read in `Not verified`.
 
 ## 4. Report
 
-1. Run `git status` again and compare it with the first one. Name each changed file and its command in the report, and do not restore the file.
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" compare "<file>"` with the path of step 2.1. Name each changed file in the report, with the command that changed it when you know it. The user can also change a file during the review. Do not restore the file. When the comparison did not run, write it in `Not verified`.
 2. Read [references/report.md](references/report.md). Only this file has the types, the severity and the format.
 3. Write the report in that format and in the language of the user.
 
