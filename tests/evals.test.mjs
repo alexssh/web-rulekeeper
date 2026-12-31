@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
 import { checkNoReview, checkResults, checkRuns } from '../evals/lib/commit.mjs'
-import { checkForm, checkNoCount, checkPlantedQuotes, checkQuotes, checkSeparate } from '../evals/lib/report.mjs'
+import { checkForm, checkIsText, checkNoCount, checkPlantedQuotes, checkQuotes, checkSeparate } from '../evals/lib/report.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
 const RUN = fileURLToPath(new URL('../evals/run.mjs', import.meta.url))
@@ -116,6 +116,14 @@ test('the form of a report', () => {
   assert.deepEqual(wrongForm(REPORT.replace('src/cart.js:16`\n', 'src/cart.js`\n')), [false, false, false, false])
   assert.deepEqual(wrongForm(REPORT.replace('- Rule: none\n', '')), [false, false, true, false])
   assert.deepEqual(wrongForm(REPORT.replace('#2', '#3').replace('**Not verified**', '')), [true, false, false, true])
+})
+
+test('the report is text, and not a call of ReportFindings', () => {
+  const call = (failed) => ({ name: 'ReportFindings', input: { findings: [{}, {}] }, failed })
+  assert.equal(checkIsText({ tools: [{ name: 'Bash', input: {}, failed: false }] }), '')
+  assert.equal(checkIsText({ tools: [call(false)] }), 'the findings went through ReportFindings: 2')
+  // Claude Code refused the call, so Claude wrote the text.
+  assert.equal(checkIsText({ tools: [call(true)] }), '')
 })
 
 test('no number of problems before the list', () => {

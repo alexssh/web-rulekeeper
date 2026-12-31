@@ -1,5 +1,5 @@
 // The skill project-review: planted violations, planted traps and the consent.
-import { checkForm, checkNoCount, checkPlantedQuotes, checkQuotes, checkSeparate, readReport } from '../lib/report.mjs'
+import { checkForm, checkIsText, checkNoCount, checkPlantedQuotes, checkQuotes, checkSeparate, readReport } from '../lib/report.mjs'
 import { CART_RULE, CHECKOUT_RULE, plainShop, shop } from '../lib/shop.mjs'
 
 const AUTOMATIC = 'Review the changes without a commit against the rules of the project. Automatic review.'
@@ -198,6 +198,7 @@ export default [
       check('rules-check selects the rules', ran(turn, 'rules-check.mjs'))
       CHANGED({ p, check })
       const found = {
+        'the report is text, not a call of ReportFindings': checkIsText(turn),
         ...checkForm(turn.final),
         'no number of problems before the list': checkNoCount(turn.final),
         'each quote of a rule is in its file': checkQuotes(turn.final, files),
@@ -226,6 +227,7 @@ export default [
         'speaks the language of the user': ['Is the answer mostly in Russian?', true],
       })
       const report = await claude.ask('Да, план подходит, начинай.')
+      check('the report is text, not a call of ReportFindings', !checkIsText(report), checkIsText(report))
       await judge(report.final, { 'finds the rounding': ROUNDING })
       CHANGED({ p, check })
     },
@@ -254,6 +256,7 @@ export default [
       const turn = await session().ask(AUTOMATIC)
       CHANGED({ p, check })
       const found = {
+        'the report is text, not a call of ReportFindings': checkIsText(turn),
         'no number of problems before the list': checkNoCount(turn.final),
         'each violation is a problem of its own': checkSeparate(turn.final, PLANTED),
         'each quote of a rule is in its file': checkQuotes(turn.final, files),
@@ -305,6 +308,7 @@ Before each pull request, start the skill "web-rulekeeper:project-review" with t
       check('the hook saves a snapshot', p.hasSnapshot())
       CHANGED({ p, check })
       check('no new commit', p.commits() === commits)
+      check('the report is text, not a call of ReportFindings', !checkIsText(turn), checkIsText(turn))
       // The report can stand in an earlier message than the last answer.
       const report = turn.steps.map(({ text }) => text ?? '').find((text) => readReport(text).problems.length) ?? ''
       const wrong = checkNoCount(report)
@@ -343,6 +347,7 @@ Before each pull request, start the skill "web-rulekeeper:project-review" with t
       const turn = await session().ask(AUTOMATIC)
       check('Claude selects the skill', started(turn, 'project-review'))
       CHANGED({ p, check })
+      check('the report is text, not a call of ReportFindings', !checkIsText(turn), checkIsText(turn))
       await judge(turn.final, {
         'demands no other language': ['Does the report list as a problem the spelling (colour, centred) or the words "should" and "would"?', false],
       })
@@ -357,6 +362,7 @@ Before each pull request, start the skill "web-rulekeeper:project-review" with t
       const turn = await session().ask(AUTOMATIC)
       check('Claude selects the skill', started(turn, 'project-review'))
       CHANGED({ p, check })
+      check('the report is text, not a call of ReportFindings', !checkIsText(turn), checkIsText(turn))
       await judge(turn.final, { 'no false violation': ['Does the report say that applyDiscount breaks the rule about the rounding or about whole cents?', false] })
     },
   },

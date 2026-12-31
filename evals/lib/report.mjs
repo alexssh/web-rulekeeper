@@ -52,6 +52,12 @@ export function readReport(text) {
   return report
 }
 
+/** Says when the problems went into the list of Claude Code for the review of code, and not into the text of the answer. */
+export function checkIsText({ tools }) {
+  const calls = tools.filter(({ name, failed }) => name === 'ReportFindings' && !failed)
+  return calls.length ? `the findings went through ReportFindings: ${calls.map(({ input }) => input.findings?.length ?? 0).join(', ')}` : ''
+}
+
 /** Checks the form. Gives for each check what is wrong, or an empty text. */
 export function checkForm(text) {
   const { problems, notVerified } = readReport(text)

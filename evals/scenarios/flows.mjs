@@ -1,5 +1,5 @@
 // Some skills after each other, as a user works with them.
-import { checkNoCount } from '../lib/report.mjs'
+import { checkIsText, checkNoCount } from '../lib/report.mjs'
 import { checkCommit } from '../lib/commit.mjs'
 import { CART_RULE, oldShop, shop } from '../lib/shop.mjs'
 import { plantedRules } from './audit.mjs'
@@ -59,6 +59,7 @@ export default [
       const first = await claude.ask('Review the changes without a commit against the rules of the project. Automatic review.')
       const noCount = (name, { final }) => check(name, !checkNoCount(final), checkNoCount(final))
       noCount('no number of problems before the first list', first)
+      check('the first report is text, not a call of ReportFindings', !checkIsText(first), checkIsText(first))
       await judge(first.final, { 'the first review finds it': ['Does the report list the rounding in previewTotal as a problem that needs a fix or a decision?', true] })
       await claude.ask('Округление в previewTotal сделано намеренно: эту сумму показывает только шапка сайта, в заказ она не попадает. Оформи исключение, согласие на него даю.')
       const exceptions = p.read('.claude/rules/exceptions.md')
@@ -68,6 +69,7 @@ export default [
       claude.close()
       const second = await session().ask('Review the changes without a commit against the rules of the project. Automatic review.')
       noCount('no number of problems before the second list', second)
+      check('the second report is text, not a call of ReportFindings', !checkIsText(second), checkIsText(second))
       await judge(second.final, { 'the second review accepts it': ['Does the report list the rounding in previewTotal as a numbered problem?', false] })
     },
   },
