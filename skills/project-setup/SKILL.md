@@ -124,7 +124,6 @@ Then show the plan and wait until the user agrees:
 - Installation: <each command, package and changed file from the instructions of the user, or "none">
 - Tools: <each tool with its purpose and its requirements, or "none">
 - Table: <each section, rule and setting with its new place>
-- Dropped: <what gets no new place, with the reason, or "nothing">
 - `package.json`: <the dependencies and the scripts, or "no change">
 - Config: <the fields of each tool with the reason, or "none">
 - Language: <of the new documents, the comments and the commits>
@@ -132,6 +131,7 @@ Then show the plan and wait until the user agrees:
 - Workflow: <each section of `workflow.md`, with the way of the project>
 - Doesn't change: the code, <the tools that stay>
 - Gaps: <the open points>
+- Dropped: <what gets no new place, with the reason, or "nothing">
 ```
 
 **Offer the plan as a file.** After the yes, ask: "Go on here, or save the plan to a file, so that another session or another model can run it?" Propose the file for a project with many documents.
