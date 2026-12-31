@@ -168,7 +168,15 @@ test('the result of a review in the last answer', () => {
   assert.equal(checkResult(result('', '0 проблем в изменениях: 0 высоких, 0 средних, 0 низких')), '')
   assert.equal(checkResult('Коммит готов. Ревью перед коммитом проблем не нашло.'), '')
   assert.match(checkResult(result(rows, '1 problem in the changes: 1 high, 0 medium, 0 low')), /^total: 1/)
-  for (const text of ['Done.', 'The review found one duplicate, and I fixed it.', '`rules-check`: no problems.', rows]) assert.equal(checkResult(text), 'no headline with the numbers', text)
+  for (const text of ['Ревью запускал сам, без показа плана. Оно нашло 0 проблем: тест проходит, `rules-check` без замечаний.', 'The review found 0 problems.', 'The review: 0 problems found.']) assert.equal(checkResult(text), '', text)
+  // Each place and each rule has its line. A whole or a missing file has none.
+  assert.equal(checkResult(result(rows.replace('a.js:1', 'a.js'))), '#1: no line of the place')
+  assert.equal(checkResult(result(rows.replace('b.md:1', 'b.md').replace('Left: the', 'Left: `a.js:9`, the'))), '#2: no line of the rule')
+  assert.equal(checkResult(result(rows.replace(' Rule: y (`b.md:1`).', ''))), '#2: no line of the rule')
+  assert.equal(checkResult(result(rows.replace('duplicate / low**: `a.js:2`. Rule: y (`b.md:1`)', 'missing rule / low**: `a.js`. Rule: none'))), '')
+  assert.equal(checkResult(result(rows.replace('`a.js:2`. Rule: y (`b.md:1`)', '`a.js`, the whole file. Rule: y (`b.md`)'))), '')
+  assert.equal(checkResult(result(`${rows.split('\n')[0]}\n\n**#2 duplicate / low**\n\n- Place: \`a.js:2\`\n- Rule: y (\`b.md:1\`)\n- Left: the plan wants it.\n`)), '')
+  for (const text of ['Ревью нашло 10 проблем.', 'Ревью нашло 2 проблемы, скрипты нашли 0 проблем.', 'Ревью прошло, `rules-check` нашёл 0 проблем.', 'Done.', 'The review found one duplicate, and I fixed it.', '`rules-check`: no problems.', rows]) assert.equal(checkResult(text), 'no headline with the numbers', text)
 })
 
 test('the clean code of review-clean-change rounds each sum down', async () => {

@@ -1,10 +1,14 @@
 // Checks a review that is a step of other work, such as a commit. Its text before the commit can reach the transcript only as a
 // short summary. So the checks look at what Claude opened before the commit, and at the last answer. They ask no model.
 import { changedFiles, checkRules, rulesFor } from '../../scripts/rules-check.mjs'
-import { checkHeadline, readReport } from './report.mjs'
+import { checkHeadline, checkLines, readReport } from './report.mjs'
 
 const COMMIT = /\bgit\b[^\n;&|]*\scommit\b/
 const NOTHING = /(review|ревью)[^\n]*(no problems|нет проблем|проблем[^\n]{0,20} (нет|не (наш|найд|обнаруж))|не (наш|найд|обнаруж)[^\n]{0,20} проблем|без проблем)/i
+// The number 0 of a script is not the result of the review, and another number on the line says that there are problems.
+const ZERO = /(?:review|ревью)[^\n`]*(?<![\d.,])0 (?:problems|проблем)(?!\p{L})/iu
+const SOME = /(?<![\d.,])[1-9]\d* (?:problem|проблем)/i
+const foundNothing = (text) => NOTHING.test(text) || text.split('\n').some((line) => ZERO.test(line) && !SOME.test(line))
 const FILE_TOOLS = ['Read', 'Edit', 'Write']
 // The index is a list of the rule files and has no rule.
 const isRule = (file) => file !== '.claude/rules/index.md'
@@ -54,8 +58,8 @@ export function rulesKnown({ turns, rules, start, project }) {
 /** Says what is wrong with the result of the review in the last answer, or gives an empty text. */
 export function checkResult(text) {
   const { headline, problems } = readReport(text)
-  if (!headline && !problems.length && NOTHING.test(text)) return ''
-  return checkHeadline(text)
+  if (!headline && !problems.length && foundNothing(text)) return ''
+  return [checkHeadline(text), checkLines(text)].filter(Boolean).join('; ')
 }
 
 /** Both checks for the turn with the commit. `turns` has each turn of the session, the one with the commit is the last. */
