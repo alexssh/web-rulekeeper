@@ -2,7 +2,7 @@
 //
 // One process is one session: the next message of the user goes in after the answer to the last one, as in a terminal.
 // The shell of Claude runs in the sandbox of the system: it writes only into the folder of the run, without a network.
-// The file tools can write only into the project. Your settings, plugins and memory stay out.
+// The file tools can write only into the project. Your settings, Claude plugins and memory stay out.
 import { spawn } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import path from 'node:path'
@@ -112,10 +112,10 @@ export function openSession({ folder, model, budget, deadline, log, spent }) {
     }
     events.push(event)
     if (event.type === 'system' && event.subtype === 'init') {
-      // Another copy of the plugin would make the result worthless.
+      // Another copy of the Claude plugin would make the result worthless.
       const own = (event.plugins ?? []).filter(({ name }) => name === 'web-rulekeeper')
-      if (own.length !== 1 || path.resolve(own[0].path) !== folder.plugin) return end(`The plugin of the run is not loaded: ${JSON.stringify(event.plugins)}`)
-      // With a stricter mode the edits of Claude fail, and the plugin looks wrong.
+      if (own.length !== 1 || path.resolve(own[0].path) !== folder.plugin) return end(`The Claude plugin of the run is not loaded: ${JSON.stringify(event.plugins)}`)
+      // With a stricter mode the edits of Claude fail, and the Claude plugin looks wrong.
       if (event.permissionMode && event.permissionMode !== MODE) return end(`The permission mode is ${event.permissionMode} and not ${MODE}. See EVAL_PERMISSION_MODE`)
     }
     if (event.type === 'assistant' && !event.parent_tool_use_id && blocks(event).some(({ type }) => type === 'tool_use')) waiting?.onTool()

@@ -30,7 +30,7 @@ export function readReport(text) {
     const head = numbered ?? line.match(UNNUMBERED)
     if (numbered || (head && severityOf(head[2]))) {
       const [number, type, severity] = numbered ? [Number(head[1]), head[2], head[3]] : [null, head[1], head[2]]
-      problem = { number, type, severity: severityOf(severity), head: line, text: '', place: '', rule: '', change: '' }
+      problem = { number, type, severity: severityOf(severity), text: '', place: '', rule: '', change: '' }
       report.problems.push(problem)
       field = null
       continue
@@ -66,23 +66,6 @@ export function checkHeadline(text) {
   const count = (name) => problems.filter(({ severity }) => severity === name).length
   const real = { total: problems.length, high: count('high'), medium: count('medium'), low: count('low') }
   return Object.keys(real).filter((name) => real[name] !== headline[name]).map((name) => `${name}: ${headline[name]} in the headline, ${real[name]} in the list`).join('; ')
-}
-
-// The parts of a problem in the short form, where all of them can stand on one line.
-const RULE_PART = /(?:^|[\s*])(?:rule|правило)\**:/i
-const DONE_PART = /(?:^|[\s*])(?:fixed|left|исправлен\p{L}*|оставлен\p{L}*)\**:/iu
-const WHOLE_FILE = /whole file|(?:no|missing) file|file (?:is missing|does not exist)|весь файл|файл целиком|нет файла|файла нет|файл отсутствует/i
-
-/** Says which problems of the short form have no line of the place or of the rule, or gives an empty text. A whole or a missing file has no line. */
-export function checkLines(text) {
-  return readReport(text).problems.flatMap(({ number, type, head, text: rest }) => {
-    const [found] = `${head}\n${rest}`.split(DONE_PART)
-    const at = found.search(RULE_PART)
-    const [place, rule] = at < 0 ? [found, ''] : [found.slice(0, at), found.slice(at)]
-    const whole = NO_RULE.test(type) || WHOLE_FILE.test(found)
-    const wrong = [!(whole ? FILE : FILE_LINE).test(place) && 'the place', !(whole ? rule : FILE_LINE.test(rule)) && 'the rule'].filter(Boolean)
-    return wrong.length ? `#${number ?? type}: no line of ${wrong.join(' and ')}` : []
-  }).join('; ')
 }
 
 /** Says what is wrong with the line of a rule that the problem about a subject names, or gives an empty text. */

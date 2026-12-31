@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stops a push with a broken plugin, and a push to main without a new version.
+# Stops a push with a broken Claude plugin, and a push to main without a new version.
 # Turn it on once: git config core.hooksPath .githooks
 release=""
 while read -r _ _ remote_ref _; do

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the plugin in real sessions of Claude Code, and grades what it did. It uses the limits of your Claude plan.
+// Runs the Claude plugin in real sessions of Claude Code, and grades what it did. It uses the limits of your Claude plan.
 //
 // Usage: node evals/run.mjs [<id or tag>...] [options]
 //
@@ -10,7 +10,7 @@
 //   --model <name>              the model that works, sonnet by default
 //   --judge <name>              the model that grades the texts, sonnet by default
 //   --max-usd <n>               starts no new run above this sum of the list prices, 40 by default
-//   --without <hooks|skills>    takes a part of the plugin away. A scenario that still passes does not measure this part
+//   --without <hooks|skills>    takes a part of the Claude plugin away. A scenario that still passes does not measure this part
 //   --keep                      keeps the temporary projects
 //
 // The results go into evals/results/<time>: a summary, and the whole transcript of each run.
@@ -50,7 +50,7 @@ function select({ names, all }) {
   return all ? scenarios : scenarios.filter(({ id, tags }) => names.includes(id) || names.some((name) => tags.includes(name)))
 }
 
-/** One run of one scenario. A wrong result is `failed`. No result at all is `error`: it says nothing about the plugin. */
+/** One run of one scenario. A wrong result is `failed`. No result at all is `error`: it says nothing about the Claude plugin. */
 async function runOnce(scenario, number, options, folder) {
   const start = Date.now()
   const log = path.join(folder, `${scenario.id}-${number}.jsonl`)
@@ -99,7 +99,7 @@ function summary({ results, skipped, options, commit }) {
   const lines = [
     `# Evals: ${count('passed')} passed, ${count('failed')} failed, ${count('error')} without a result`,
     '',
-    `Plugin ${commit}. Model ${options.model}, judge ${options.judge}${options.without ? `, without ${options.without}` : ''}. $${usd.toFixed(2)} by the list prices.`,
+    `Claude plugin ${commit}. Model ${options.model}, judge ${options.judge}${options.without ? `, without ${options.without}` : ''}. $${usd.toFixed(2)} by the list prices.`,
     ...(skipped ? ['', `Not started: ${skipped}. The limit of the money or of the plan stopped the pass.`] : []),
     '',
     '| Scenario | Run | Result | Checks | Time | List price |',

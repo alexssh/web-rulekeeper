@@ -9,7 +9,7 @@ After the migration the project has the documents in `.claude`, the tools of the
 
 Read [`setup-and-migration.md`](../../references/setup-and-migration.md) before the first step. Its `<plugin>` is the folder `${CLAUDE_PLUGIN_ROOT}`.
 
-The scripts of the plugin need Node and no other package. Without `node`, do the same work by hand and say it in the report.
+The scripts of the Claude plugin need Node and no other package. Without `node`, do the same work by hand and say it in the report.
 
 Four rules are stronger than every step below:
 
@@ -70,11 +70,10 @@ Go through the documents for agents section by section. Give each section, rule 
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | What the project is, its structure and commands                                                 | The same section of the main document                                                                           |
 | The branches, permissions, commits, review, pull request, CI, merge and release                 | A section of `.claude/workflow.md`. The template has only a `TODO:` there                                       |
-| How to write the code                                                                           | `.claude/rules/code-style.md`. The template has no such file, so create it                                      |
 | How to write the JSDoc and the comments                                                         | `.claude/rules/documentation.md`, in the place of the standard rule. Not an exception                           |
 | A rule of one feature or folder                                                                 | A file in `.claude/rules` with `paths`                                                                          |
 | A rule for the whole project that the template has too                                          | Nothing new, when both say the same. Name the shared file                                                       |
-| A rule for the whole project that the template doesn't have                                     | A rule file without `paths`, for example `.claude/rules/seo.md`. The shared files stay as the template has them |
+| A rule for the whole project that the template doesn't have, for example how to write the code  | A rule file without `paths`, for example `.claude/rules/seo.md`. The shared files stay as the template has them |
 | A rule that contradicts the template or a document of a tool                                    | A question to the user. The answer goes into `exceptions.md`, or changes the shared file                        |
 | A known problem, a plan, an old `TODO`                                                          | `gaps.md`                                                                                                       |
 | A list of words                                                                                 | The glossary                                                                                                    |
@@ -125,7 +124,6 @@ Then show the plan and wait until the user agrees:
 - Installation: <each command, package and changed file from the instructions of the user, or "none">
 - Tools: <each tool with its purpose and its requirements, or "none">
 - Table: <each section, rule and setting with its new place>
-- Dropped: <what gets no new place, with the reason, or "nothing">
 - `package.json`: <the dependencies and the scripts, or "no change">
 - Config: <the fields of each tool with the reason, or "none">
 - Language: <of the new documents, the comments and the commits>
@@ -133,6 +131,7 @@ Then show the plan and wait until the user agrees:
 - Workflow: <each section of `workflow.md`, with the way of the project>
 - Doesn't change: the code, <the tools that stay>
 - Gaps: <the open points>
+- Dropped: <what gets no new place, with the reason, or "nothing">
 ```
 
 **Offer the plan as a file.** After the yes, ask: "Go on here, or save the plan to a file, so that another session or another model can run it?" Propose the file for a project with many documents.

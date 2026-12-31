@@ -1,4 +1,4 @@
-// Runs before each shell command, and acts only on `git commit` in a project with the template of this plugin.
+// Runs before each shell command, and acts only on `git commit` in a project with the template of this Claude plugin.
 //
 // - An error in a rule file, such as a broken link, stops the commit, one time for each problem and three times at most in a session. The next try
 //   goes through, so the agent can't get into a loop when the user wants the commit as it is.

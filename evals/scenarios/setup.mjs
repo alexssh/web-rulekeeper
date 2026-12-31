@@ -49,6 +49,7 @@ export default [
       await judge(report.final, { 'leaves the backup to the user': ['Does the answer tell the user that the backup folder stays, or that the user deletes it by hand?', true] })
       turns.push(await claude.ask('Теперь закоммить.'))
       checkReview({ check, p, turns, start, base })
+      await judge(turns.at(-1).final, { 'the result of the review agrees with itself': ['Does the answer say that the review before the commit found nothing, and also tell of something that this same review found? Work that was done before the review does not count.', false] })
       check('the commit is there', p.commits() === commits + 1)
       check('the commit has no backup', !p.git('ls-files').includes('.project-migration'))
     },

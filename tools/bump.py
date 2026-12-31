@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set the next version of the plugin.
+"""Set the next version of the Claude plugin.
 
 Usage: python3 tools/bump.py patch | minor | major | x.y.z
 

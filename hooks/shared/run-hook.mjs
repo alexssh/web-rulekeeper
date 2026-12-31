@@ -7,7 +7,7 @@ import { projectRoot } from '../../scripts/shared/git.mjs'
 
 export const input = () => JSON.parse(readFileSync(0, 'utf8'))
 
-/** The root of a project that uses the template of this plugin, or null. */
+/** The root of a project that uses the template of this Claude plugin, or null. */
 export function ownProject(dir) {
   const root = projectRoot(dir)
   const record = path.join(root, RECORD)

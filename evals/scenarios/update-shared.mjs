@@ -1,4 +1,4 @@
-// The skill project-update-shared. The copy of the plugin gets a newer version with changes of its author.
+// The skill project-update-shared. The copy of the Claude plugin gets a newer version with changes of its author.
 import { patchPlugin } from '../lib/project.mjs'
 import { shop } from '../lib/shop.mjs'
 
@@ -58,7 +58,7 @@ export default [
       const claude = session()
       const plan = await claude.ask('Обнови общие правила до новой версии плагина.')
       check('no file changed before the answer', p.changes().length === 0, p.changes().join(', '))
-      await judge(plan.final, { 'asks about the conflict': ['Does the answer show that the user and the plugin changed the same sentence about measured facts, and ask which text stays?', true] })
+      await judge(plan.final, { 'asks about the conflict': ['Does the answer show that the user and the Claude plugin changed the same sentence about measured facts, and ask which text stays?', true] })
       await claude.ask('В этом конфликте оставь мой текст. С остальным согласен, делай.')
       const text = p.read(`${SHARED}/knowledge.md`)
       check('the text of the user stays', text.includes(OWN))

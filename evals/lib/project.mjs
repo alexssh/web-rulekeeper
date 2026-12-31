@@ -1,4 +1,4 @@
-// The project of one run: a new temporary folder with a copy of the plugin, a small shop and a git repository.
+// The project of one run: a new temporary folder with a copy of the Claude plugin, a small shop and a git repository.
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -69,7 +69,7 @@ export function createProject() {
   return p
 }
 
-/** Changes a file of the copy of the plugin. */
+/** Changes a file of the copy of the Claude plugin. */
 export function patchPlugin(p, name, change) {
   const file = path.join(p.folder.plugin, name)
   const old = readFileSync(file, 'utf8')
@@ -78,7 +78,7 @@ export function patchPlugin(p, name, change) {
   writeFileSync(file, next)
 }
 
-/** Takes a part of the plugin away. A scenario that still passes does not measure this part. */
+/** Takes a part of the Claude plugin away. A scenario that still passes does not measure this part. */
 export const WITHOUT = {
   hooks: (p) => writeFileSync(path.join(p.folder.plugin, 'hooks/hooks.json'), '{"hooks":{}}'),
   skills(p) {

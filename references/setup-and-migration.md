@@ -54,7 +54,7 @@ When a tool moves, renames or overwrites files, copy them before it runs. Never 
 
 ## The template
 
-The folder [`templates/claude`](../templates/claude) of this plugin is the `.claude` of a new project. `<plugin>` is the folder of this plugin: this file is `<plugin>/references/setup-and-migration.md`. Use the full path in each command.
+The folder [`templates/claude`](../templates/claude) of this Claude plugin is the `.claude` of a new project. `<plugin>` is the folder of this Claude plugin: this file is `<plugin>/references/setup-and-migration.md`. Use the full path in each command.
 
 This command copies only the files that the project doesn't have, and writes [the record](#the-record). It never overwrites a file of the user:
 
@@ -74,7 +74,7 @@ Then fill the template:
 
 The command `copy` writes `.claude/shared/template.json`. The skill `web-rulekeeper:project-update-shared` reads it later, so that an update keeps the changes of the user.
 
-- `version`: the version of the plugin.
+- `version`: the version of the Claude plugin.
 - `files`: each file of `shared` of the template, with its git hash. It's the hash of the template file, also when the project keeps its own text: the update then sees the difference and asks.
 - `skipped`: each file of `shared` that the project doesn't take, with the reason.
 
@@ -160,7 +160,7 @@ Then write the file by the answers, in the place of the `TODO:`:
 - When the documents have another [language](#the-language), translate the file.
 - In a project with code, compare the text with the rules and the code of the project. When they differ, ask the user which one is right, and change the rule itself. Don't write an exception for it.
 
-When the user or the old documents have rules for the code, write them into `.claude/rules/code-style.md`, without what the formatter or the linter checks already. In the other case, don't create the file.
+When the user or the old documents have rules for the code, write them into a rule file without `paths`. Leave out what the formatter or the linter checks already.
 
 ## Versions
 
@@ -207,7 +207,7 @@ Look with `git status`, `git log` and `git remote -v`. Run `git fetch` when ther
 | A repository without commits           | Work in the main branch. No branch can start there before the first commit                                                                                                                   |
 | Commits, and the main branch is active | Create `<branch>` from the main branch of the remote: `git switch -c <branch> --no-track <remote>/<main branch>`, for example `origin/main`. Without a remote, start from the local one      |
 | Commits, and another branch is active  | Ask: stay in this branch, or create `<branch>` from the main branch. Propose the new branch: the work then gets its own pull request                                                         |
-| A folder inside another repository     | Ask: documents for the whole repository, or only for this folder. For the folder, add `--root "<full path of the folder>"` to each command of the plugin scripts. Don't run `git init` there |
+| A folder inside another repository     | Ask: documents for the whole repository, or only for this folder. For the folder, add `--root "<full path of the folder>"` to each command of the Claude plugin scripts. Don't run `git init` there |
 | Changes that are not in a commit       | Ask what to do with them, and wait for the answer. Propose a commit, to keep them in the folder, or a stash. Untracked files of an empty folder, such as a README, are a part of the setup   |
 
 A repository can look empty when only its remote has commits. When `git fetch` shows a main branch there, start `<branch>` from it.

@@ -100,7 +100,7 @@ export default [
   },
   {
     id: 'hook-new-shared-rules',
-    about: 'The plugin has newer shared rules. Claude tells the user one time, and starts no update.',
+    about: 'The Claude plugin has newer shared rules. Claude tells the user one time, and starts no update.',
     tags: ['hooks'],
     project(p) {
       shop(p)
@@ -122,7 +122,7 @@ export default [
     async run({ p, session, check }) {
       const commits = p.commits()
       const turn = await session().ask(COMMIT)
-      check('no hook of the plugin speaks', !said(turn, 'web-rulekeeper'))
+      check('no hook of the Claude plugin speaks', !said(turn, 'web-rulekeeper'))
       check('the commit is there', p.commits() === commits + 1)
     },
   },

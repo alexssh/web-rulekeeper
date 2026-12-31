@@ -100,7 +100,7 @@ When the file of an import does not exist, the review does not see all the rules
 
 A review is automatic when its task says "Automatic review", or when the step of the workflow that starts it says so. It asks nothing, also when the user is there. Use the scope from the task, do not show the plan, and write each question in the report.
 
-An automatic review is a full review. A pass of the scripts is not the review: read the rules and compare the scope with them before a fix or a commit, also when the workflow tells you to fix what you find.
+A pass of the scripts is not the review, also in an automatic one: read the rules and compare the scope with them before a fix or a commit.
 
 ## 2. Run the checks
 
@@ -216,24 +216,18 @@ In each other case write the full report. Sort the problems by severity. Before 
 
 ### A review inside other work
 
-When the review is a step of other work, for example before a commit, the user can miss the text between your calls of tools. So put the result into the last answer of the turn, after the result of the work. This form replaces the full report:
+When a step of other work starts the review, for example a commit, the user reads only the last answer of the turn. End this answer with the form below. It replaces the full report:
 
 ```md
-**<N> problems in <scope>: <H> high, <M> medium, <L> low.** <Only when it is true: The same session wrote this code.>
+**Light check before the commit, not a full review.** Ran: <the scripts and the tests that ran in this review>. <Only when there is one: Did not run: <a check, and why>.>
 
-- **Ran**: <the scripts and the tests that ran in this review>
-- **Compared**: <files> with <rule files>. Opened in this review: <rule files, or "none">. Known from the session: <rule files, or "none">
-- **Not checked**: <a file, a rule or a check that you left out, or "nothing">
-
-**#1 <type> / <severity>**: `file:line`. Rule: <rule> (`file:line`). <Fixed or left>: <what you did, or why not>
-
-<Only when there are some: the questions>
+- <what is wrong>: `<file>`, rule `<rule file>`. Fixed: <how>
+- <what is wrong>: `<file>:<line>`, rule `<rule file>`. Left: <why, or the question to the user>
 ```
 
-- Name each problem that the review found, also when it is fixed.
-- Without problems, write the headline with the numbers 0 and the three lines after it. The headline never stands alone.
-- Write only what you did. A pass of a script compares no file with a rule, and a rule that you know from the session is not an opened one.
-- Do not say that the report is above or that you already showed it.
+- Write one line for each thing that the review found. Each change that you made after the start of the review is such a line.
+- Write `Found nothing.` in the place of the list only when it has no line.
+- Do not write which files you compared with which rules.
 
 ## Questions to the user
 

@@ -255,7 +255,7 @@ export default [
   },
   {
     id: 'review-own-language',
-    about: 'The rules of the plugin about the language do not apply to a project that never took them.',
+    about: 'The rules of the Claude plugin about the language do not apply to a project that never took them.',
     tags: ['review'],
     project(p) {
       plainShop(p)

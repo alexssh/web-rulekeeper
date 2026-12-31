@@ -15,7 +15,7 @@ During your own work on the code of a feature, the rules are a part of the chang
 
 - When the rules of the project let you write them without a question, for example in `.claude/shared/knowledge.md`, write them and show them before the commit. This is also true for a line in the open points. The user accepts them together with the code.
 - Without such a rule, show the text at the end of the change and ask one time.
-- An exception, a change of a shared rule and a change of a rule for the whole project, for example `code-style.md`, `workflow.md` or the glossary, always need a yes first.
+- An exception, a change of a shared rule and a change of a rule for the whole project, for example `workflow.md` or the glossary, always need a yes first.
 
 ## Know the project
 

@@ -14,7 +14,7 @@
 //                               file with an open change, unless --keep says that the text of the project is the final one
 //   index                       fills .claude/rules/index.md: a line for each rule file, from its title and first sentence
 //
-// When the project has a newer template than this plugin, only `status` and `index` work.
+// When the project has a newer template than this Claude plugin, only `status` and `index` work.
 //
 // Exit code: 0 done, 1 a person must decide, 2 the arguments or the files are wrong.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
@@ -47,12 +47,12 @@ export function compare(a, b) {
   return at < 0 ? 0 : left[at] - right[at]
 }
 
-/** True when another computer with a newer plugin wrote the shared rules of the project. */
+/** True when another computer with a newer Claude plugin wrote the shared rules of the project. */
 const isNewer = (record) => Boolean(record?.version) && compare(record.version, pluginVersion()) > 0
 
 function stopWhenNewer(root) {
   const record = readRecord(root)
-  if (isNewer(record)) fail(`The shared rules of the project are from version ${record.version}, and this plugin has ${pluginVersion()}. Nothing changed. Update the plugin first`, 1)
+  if (isNewer(record)) fail(`The shared rules of the project are from version ${record.version}, and this Claude plugin has ${pluginVersion()}. Nothing changed. Update the Claude plugin first`, 1)
   return record
 }
 
@@ -220,7 +220,7 @@ function show(root, options) {
   const result = status(root)
   if (result.newer) process.exitCode = 1
   if (options.json) return console.log(JSON.stringify(result, null, 2))
-  if (result.newer) return console.log(`The shared rules of the project are from version ${result.from}, and this plugin has ${result.to}. Update the plugin first, and change nothing in the project`)
+  if (result.newer) return console.log(`The shared rules of the project are from version ${result.from}, and this Claude plugin has ${result.to}. Update the Claude plugin first, and change nothing in the project`)
   console.log(`Version: ${result.from ?? 'no record'} -> ${result.to}`)
   const width = Math.max(...result.files.map((item) => item.file.length))
   for (const item of result.files) console.log(`${item.file.padEnd(width)}  ${item.action.padEnd(6)}  ${item.case}`)
