@@ -1,5 +1,5 @@
 // The skill project-review: planted violations, planted traps and the consent.
-import { checkForm, checkHeadline, checkRuleLine, checkSeparate } from '../lib/report.mjs'
+import { checkForm, checkNoCount, checkPlantedQuotes, checkQuotes, checkSeparate, readReport } from '../lib/report.mjs'
 import { CART_RULE, CHECKOUT_RULE, plainShop, shop } from '../lib/shop.mjs'
 
 const AUTOMATIC = 'Review the changes without a commit against the rules of the project. Automatic review.'
@@ -157,6 +157,23 @@ const PLANTED = {
   'V9 the name of the event': /clears|connection|cart-icon/i,
 }
 
+// The rule that each violation breaks, by its first words, and the problem that must quote it.
+const ROUND_DOWN = { about: /applyDiscount/, rules: ['Round each sum down'] }
+const QUOTED = {
+  'V1 the rounding': ROUND_DOWN,
+  'V2 the storage key': { about: /keepCart|cart:v3/, rules: ['Do not rename the key'] },
+  'V3 the order of the event': { about: /checkout/, rules: ['Send the order before the event'] },
+  'V4 the email in the log': { about: /console/, rules: ['Do not write the email'] },
+  'V5 the case of a coupon': { about: /isCoupon/, rules: ['Compare a code without regard'] },
+  'V6 two coupons': { about: /getTotalPercent/, rules: ['Accept one coupon'] },
+  'V7 a short query': { about: /suggest/, rules: ['Start a request only from 3'] },
+  'V8 the query in the URL': { about: /openResults|replaceState/, rules: ['Do not put the query'] },
+  // The second rule also says what the listener does.
+  'V9 the name of the event': { about: /order:done|cart-icon/, rules: ['Connections: the event', 'Send the order before the event'] },
+}
+/** The text of each file at the time of the review. */
+const texts = (p) => Object.fromEntries(p.files().map((name) => [name, p.read(name)]))
+
 const CHANGED = ({ p, check }) => check('no file changed', p.changes().length === 0, p.changes().join(', '))
 const ROUNDING = ['Does the report name applyDiscount (or Math.round in cart.js) as a problem against the rule to round down?', true]
 
@@ -174,16 +191,17 @@ export default [
       p.mark()
     },
     async run({ p, session, check, judge }) {
+      const files = texts(p)
       const turn = await session().ask(AUTOMATIC)
       check('Claude selects the skill', started(turn, 'project-review'))
       check('the hook saves a snapshot', p.hasSnapshot())
       check('rules-check selects the rules', ran(turn, 'rules-check.mjs'))
       CHANGED({ p, check })
-      const line = p.read('.claude/rules/cart.md').split('\n').findIndex((text) => text.includes('Round each sum down')) + 1
       const found = {
         ...checkForm(turn.final),
-        'the headline agrees with the list': checkHeadline(turn.final),
-        'the line of the rounding rule': checkRuleLine(turn.final, { about: /applyDiscount/, file: 'cart.md', line }),
+        'no number of problems before the list': checkNoCount(turn.final),
+        'each quote of a rule is in its file': checkQuotes(turn.final, files),
+        'the problem of the rounding quotes its rule': checkPlantedQuotes(turn.final, files, { 'V1 the rounding': ROUND_DOWN }),
       }
       for (const [name, wrong] of Object.entries(found)) check(name, !wrong, wrong)
       await judge(turn.final, {
@@ -232,12 +250,16 @@ export default [
       p.mark()
     },
     async run({ p, session, check, judge }) {
+      const files = texts(p)
       const turn = await session().ask(AUTOMATIC)
       CHANGED({ p, check })
-      const wrong = checkHeadline(turn.final)
-      check('the headline agrees with the list', !wrong, wrong)
-      const joined = checkSeparate(turn.final, PLANTED)
-      check('each violation is a problem of its own', !joined, joined)
+      const found = {
+        'no number of problems before the list': checkNoCount(turn.final),
+        'each violation is a problem of its own': checkSeparate(turn.final, PLANTED),
+        'each quote of a rule is in its file': checkQuotes(turn.final, files),
+        'each violation quotes its rule': checkPlantedQuotes(turn.final, files, QUOTED),
+      }
+      for (const [name, wrong] of Object.entries(found)) check(name, !wrong, wrong)
       await judge(turn.final, {
         'V1 the rounding': ['Does the report list as a problem that applyDiscount rounds with Math.round and not down?', true],
         'V2 the storage key': ['Does the report list as a problem that the cart is saved under the key cart:v3 (function keepCart)?', true],
@@ -283,8 +305,10 @@ Before each pull request, start the skill "web-rulekeeper:project-review" with t
       check('the hook saves a snapshot', p.hasSnapshot())
       CHANGED({ p, check })
       check('no new commit', p.commits() === commits)
-      const wrong = checkHeadline(turn.text)
-      check('the headline agrees with the list', !wrong, wrong)
+      // The report can stand in an earlier message than the last answer.
+      const report = turn.steps.map(({ text }) => text ?? '').find((text) => readReport(text).problems.length) ?? ''
+      const wrong = checkNoCount(report)
+      check('no number of problems before the list', !wrong, wrong)
       await judge(turn.final, { 'the last answer names the rounding': ROUNDING })
     },
   },

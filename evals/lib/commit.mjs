@@ -79,7 +79,8 @@ export function checkResults({ text, turns, project }) {
 
 /** Names each sentence of the last answer that claims a review of the change. */
 export function checkNoReview(text) {
-  if (readReport(text).headline) return 'has the headline of a review'
+  const { headline, problems } = readReport(text)
+  if (headline || problems.length) return 'has the headline or the list of a review'
   const claims = (part) => (REVIEW.test(part) && !NO_REVIEW.test(part)) || (NOTHING.test(part) && !SCRIPT.test(part) && !TESTS.test(part)) || COMPARED.test(part) || FOLLOWS.test(part)
   return text.split(/\n|(?<=[.;!])\s/).filter(claims).map((part) => part.trim()).join(' | ')
 }

@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
 import { checkNoReview, checkResults, checkRuns } from '../evals/lib/commit.mjs'
-import { checkForm, checkHeadline, checkRuleLine, checkSeparate } from '../evals/lib/report.mjs'
+import { checkForm, checkNoCount, checkPlantedQuotes, checkQuotes, checkSeparate } from '../evals/lib/report.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
 const RUN = fileURLToPath(new URL('../evals/run.mjs', import.meta.url))
@@ -81,12 +81,12 @@ test('a plan without usage is no result, and stops the pass', (t) => {
 
 test('a wrong name starts nothing', (t) => assert.equal(evals(t, ['no-such-scenario']).status, 3))
 
-const REPORT = `**2 problems in the changes: 1 high, 0 medium, 1 low.**
+const REPORT = `**Problems in the changes**
 
 **#1 violation / high**
 
 - Place: \`src/cart.js:16-18\` (\`applyDiscount\`)
-- Rule: round down (\`.claude/rules/cart.md:14\`)
+- Rule: "Round each sum down to a whole cent." (\`.claude/rules/cart.md\`)
 - Finding: it rounds up.
 - Proposed changes:
   - **A:** use \`Math.floor\`. Why: the rule.
@@ -118,32 +118,70 @@ test('the form of a report', () => {
   assert.deepEqual(wrongForm(REPORT.replace('#2', '#3').replace('**Not verified**', '')), [true, false, false, true])
 })
 
-test('the numbers of the headline', () => {
-  assert.equal(checkHeadline(REPORT), '')
-  assert.equal(checkHeadline(REPORT.replace(/^.*\n/, '**2 проблемы: 1 высокая, 0 средних, 1 низкая.**\n')), '')
-  assert.equal(checkHeadline(REPORT.replace('1 high, 0 medium', '0 high, 1 medium')), 'high: 0 in the headline, 1 in the list; medium: 1 in the headline, 0 in the list')
-  assert.match(checkHeadline(REPORT.replace('2 problems', '3 problems')), /^total: 3/)
-  assert.equal(checkHeadline('I found 2 problems.'), 'no headline with the numbers')
-  // A problem without a number counts too.
-  const forgotten = REPORT.replace('**Not verified**', '**Missing rule / low (minor)**\n\n- Place: `src/cart.js`\n\n**Not verified**')
-  assert.equal(checkHeadline(forgotten), 'total: 2 in the headline, 3 in the list; low: 1 in the headline, 2 in the list')
-  assert.match(Object.values(checkForm(forgotten))[0], /^Missing rule without a number$/)
+test('no number of problems before the list', () => {
+  const headline = (line) => checkNoCount(REPORT.replace(/^.*\n/, `${line}\n`))
+  for (const line of [
+    '**Problems in the changes**', '**Проблемы в изменениях (src/cart/cart.js)**', 'Compared 4 files with 12 rules.',
+    '| `rules-check` | 4 documents, 0 errors, 0 warnings |', '| `language-check.mjs` | 2 files, 0 problems |', '| `npm run test` | 1 pass, 0 fail |',
+  ]) assert.equal(headline(line), '', line)
+  for (const line of [
+    '**2 problems in the changes: 1 high, 0 medium, 1 low.**', '**2 проблемы: 1 высокая, 0 средних, 1 низкая.**', '**14 problems... no, 9 problems**',
+    'I found two problems.', 'Найдено девять нарушений.', 'Найдено 9 реальных нарушений.', 'High: 1, low: 1', '8 high', 'Проблем: 2', '| Rules | 9 violations |',
+  ]) assert.equal(headline(line), line)
+  // After the list, a number can stand.
+  assert.equal(checkNoCount(`${REPORT}\nThe 2 problems need an answer.`), '')
+  assert.equal(checkNoCount('**No problems in the changes.** Checks pass: `npm run test`.'), '')
+  assert.equal(checkNoCount('**Нет проблем в изменениях.**'), '')
+  assert.match(checkNoCount(''), /^no list of problems/)
+  assert.match(checkNoCount('The code rounds up.'), /^no list of problems/)
 })
 
-test('the line of a rule', () => {
-  const check = (line, text = REPORT) => checkRuleLine(text, { about: /applyDiscount/, file: 'cart.md', line })
-  assert.equal(check(14), '')
-  assert.equal(check(15, REPORT.replace('cart.md:14', 'cart.md:13-15')), '')
-  assert.equal(check(15), 'the rule is on line 15, the report names 14')
-  assert.match(check(14, REPORT.replace('cart.md:14', 'cart.md')), /names no line$/)
-  assert.match(check(14, 'cart.md:14 applyDiscount'), /names no line$/)
+test('the quote of a rule', () => {
+  const file = '.claude/rules/cart.md'
+  const files = {
+    [file]: '# Cart\n\n- Keep each sum as a whole number of cents.\n- Round each sum down to a whole cent. The bank rejects\n  an order with a sum that was *rounded up*.\n- Do not rename the key `cart:v2`. See [the "app"](app.md).\n',
+    '.claude/rules/app.md': '- The app reads the key.\n',
+  }
+  const planted = { V1: { about: /applyDiscount/, rules: ['Round each sum down'] } }
+  const report = (rule) => REPORT.replace(/- Rule: "Round.*/, `- Rule: ${rule}`)
+  const wrong = (rule) => checkQuotes(report(rule), files)
+  const fits = (rule) => checkPlantedQuotes(report(rule), files, planted) === ''
+  for (const rule of [
+    '"Round each sum down to a whole cent." (`.claude/rules/cart.md`)',
+    '«Round each sum **down** to a whole cent» ([cart.md](.claude/rules/cart.md))',
+    '“Round each sum down … rejects an order with a sum” (`cart.md`)',
+    '"Round each sum down to a whole cent. The bank rejects an order with a sum that was rounded up." (`cart.md:14`)',
+  ]) assert.deepEqual([wrong(rule), fits(rule)], ['', true], rule)
+  // The quote is exact, but it is another rule.
+  for (const rule of ['"Keep each sum as a whole number of cents." (`cart.md`)', '"Do not rename the key `cart:v2`. See [the "app"](app.md)." (`cart.md`)']) {
+    assert.deepEqual([wrong(rule), fits(rule)], ['', false], rule)
+  }
+  for (const [rule, reason] of [
+    ['round down (`cart.md:14`)', /^#1 has no quote$/],
+    ['"Round each sum up to a whole cent." (`cart.md`)', /has no "Round each sum up/],
+    ['"round each sum down to a whole cent" (`cart.md`)', /has no "round/],
+    ['«Округляй каждую сумму вниз до цента» (`cart.md`)', /has no "Округляй/],
+    ['"a whole cent … Round each sum" (`cart.md`)', /has no "a whole/],
+    ['"Round each sum down" and "Never round a sum" (`cart.md`)', /has no "Never round/],
+    ['"sum" (`cart.md`)', /too short: "sum"/],
+    ['"Round … each sum down" (`cart.md`)', /too short/],
+    ['"Round each sum down to a whole cent." (`app.md`)', /app\.md has no/],
+    ['"Round each sum down to a whole cent."', /names no file/],
+  ]) {
+    assert.match(wrong(rule), reason, rule)
+    assert.equal(fits(rule), false, rule)
+  }
+  // The quote stands in the problem of another place.
+  assert.equal(checkPlantedQuotes(REPORT.replace('applyDiscount', 'getTotal'), files, planted), 'V1')
+  assert.equal(checkPlantedQuotes(REPORT, files, { ...planted, again: planted.V1 }), 'again')
+  assert.equal(checkQuotes('', files), 'no problem in the form')
 })
 
 test('two violations in one problem', () => {
   const planted = { a: /round/i, b: /no rule|none/i, c: /key/i }
   assert.equal(checkSeparate(REPORT, { a: planted.a, b: planted.b }), '')
   assert.equal(checkSeparate(REPORT, planted), 'c')
-  assert.equal(checkSeparate(REPORT.replace('round down', 'round down. Do not rename the key'), planted), 'c')
+  assert.equal(checkSeparate(REPORT.replace('whole cent.', 'whole cent. Do not rename the key'), planted), 'c')
   // Both fit the first problem, and one of them fits the second one too.
   assert.equal(checkSeparate(REPORT, { x: /round|none/i, y: /round/i }), '')
 })
