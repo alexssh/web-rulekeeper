@@ -1,5 +1,54 @@
 # Changelog
 
+### 4.0.0
+
+- Update from 3.0.0. The lines below have the details:
+  1. Protect the main branch on the server. **The plugin does not ask before a push to the main branch anymore**, also not before a force push
+  2. Finish an open `.project-migration.md` before the update, or make a new plan after it. An old plan uses a command that the plugin does not have now
+  3. Update the plugin, start a new session, and run `/web-rulekeeper:project-update-shared`. It asks what to do with the rules of `work-with-user.md`
+  4. Look at `.claude/workflow.md`: replace `project-version`, `project-wait-ci` and the links to `work-with-user.md`
+  5. Use `project-setup` in the place of `project-migrate`
+- Changed:
+  - The plugin only keeps the rules of a project now. The parts that create a project, set a version, wait for CI or protect git are gone, because other tools do this work or each project does it in its own way
+  - `project-setup`: one skill for a new and for an existing project. It replaces `project-migrate` and the old `project-setup`. **Caution: use the new name.** `project-migrate` does not start anymore. The skill selects no stack. When the user gives instructions for the installation, it puts them into the plan and follows them, in a new project and in an existing one
+  - `project-setup`: asks the open questions at the end, writes what stays open into `gaps.md`, and shows a list of what is left for the user
+  - `knowledge.md`: Claude asks when an instruction of the user breaks a rule. The rule was in `work-with-user.md`
+  - `workflow.md` of the template has only a `TODO:`. `project-setup` fills it with the process that the project has and with the answers of the user. A project that has the file keeps its text
+  - `knowledge.md`: Claude asks when `workflow.md` has no answer for a step
+  - `project-setup`, `project-write-rules` and `project-update-shared` fix problems by one loop, `references/fix-loop.md`: it says when the work is done and when Claude stops and asks. A round that fixed nothing also ends it
+  - `project-review` and `project-audit-rules`: hooks save the hash of each file at the start, and tell Claude at the end of an answer when a file changed. They find also a second change of a file that was changed before, which `git status` doesn't show. **Caution: each edit after a review or an audit is stopped one time, until Claude repeats one.** Claude runs it again when you want it. This stops a fix that Claude starts before its report. A change that is in a new commit gets no message, because a workflow can want the fixes and the commit after the review
+  - `project-audit-rules`: Claude Code blocks the tools for edits until the next message of the user. **Caution: a request to audit and to fix in one message needs a second message for the fix**
+  - The texts of the skills, the references and the template are shorter. The rules stay the same. In `knowledge.md` and `documents.md`, the rules that this section does not name changed only in form
+  - `knowledge.md`: Claude shows each new or changed rule and gap before the commit. It writes into `gaps.md` without a question, and asks before a change of the glossary. A rule has one or two sentences with its reason, as `language.md` says, and a limit is an item of its own
+  - `project-write-rules` and `knowledge.md`: when you ask Claude to describe a feature or to write its rules, it shows the text and waits for your yes. Before, `knowledge.md` let it write at once, and the skill said the opposite. A decision that Claude makes during its own work still goes into the rule file at once, and you see it before the commit
+  - `documents.md`: says what to do with a file between 200 and 300 lines
+  - `gaps.md` has the section `Not decided`. What Claude does until the answer goes into the document that gets the answer, because Claude does not load `gaps.md`
+  - `project-setup`: asks if the review starts at once, and writes the words `Automatic review` into `workflow.md`. **Caution: without these words in `workflow.md`, the review shows its plan and waits**
+  - `project-review`: the form of the report is in the skill itself. It was in a file of its own, and Claude did not read this file in 5 of 14 test runs and used another form. Claude also counts the problems after the list is complete, because the headline had wrong numbers in 2 of these runs
+  - `project-review`: an automatic review is a full review: Claude reads the rules and compares the scope with them before a fix or a commit. When the review is a step of other work, its result is in the last answer, with each problem and what Claude did with it. This answer also says what ran, what Claude compared with which rules, and what it did not check, because such a review often relies on the scripts and on the rules that Claude already knows from the session. Claude Code can show a report between two calls of tools only as a short summary
+  - `project-review`: leaves out a problem that it calls false or not important itself. The line for a review without problems has the same headline with numbers as each other report
+  - `project-review` and `project-audit-rules`: Claude takes each line number from the file, and gives each problem a number. The reports often named a wrong line of a rule or none. The audit counts its problems after the list is complete too
+  - `project-audit-rules` and `project-write-rules`: Claude can make a small fix without `project-write-rules` when the user already gave its text or result. The index and `rules-check` still belong to the fix. In the test runs, Claude did it this way and the result was right
+  - `rules-check.mjs`: prints the numbers of the errors and the warnings in the last line. Claude often reads only the end of the output, and missed them there
+  - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
+  - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
+- Fixed:
+  - `project-review`: writes also the plan in the language of the user. Before, the skill said it only for the report, and the plan was often in English
+  - `project-review`: ends its answer after the plan and waits for the yes of the user. Before, a review that the user started by hand often went on without the plan, and a later yes to the plan could start the fixes. An automatic review still asks nothing
+  - `project-update-shared`: changes the links to a deleted shared file, also in `workflow.md` and in the rule files. It asks before it deletes a file when the changelog gives a choice for its rules
+  - `project-update-shared`: an update from a version before 2.0.0 makes `workflow.md` and `code-style.md` from the old files of the project, because the template has no text for them now
+  - `language-check.mjs`: checks nothing in a project without `language.md`, also with `--files`. Before, a review of a list of files used the rules of the plugin there
+  - `project-setup`: a project with only `.cursor/rules` or `.github/copilot-instructions.md` counts as an existing one
+  - `project-audit-rules`: finds rules with two meanings also in a project without `knowledge.md`
+- Removed:
+  - The agent `rule-reviewer`, which `project-review` and `project-audit-rules` could start. Claude now does each review and audit itself. In a test with four rule files, the review found 9 of 9 violations with agents and without them, in two runs each. With agents it cost about three times as much. This was not measured for a change of dozens of files. When Claude reviews code that it wrote in the same session, the report says so
+  - The search for the old name of the plugin in `project-update-shared`. **Caution: when you update from `frontend-rulekeeper`, change the old name in the documents of the project by hand**
+  - The scaffold of a new project in `project-setup`: the questions about the stack, the tools and the tests
+  - The skills `project-version` and `project-wait-ci`. **Caution: look at `.claude/workflow.md`.** When it names one of them, write the command of the project there, for example `npm version` or `gh pr checks <number> --watch`
+  - `work-with-user.md` from `.claude/shared`. **Caution: it had the rules about permissions, the plan and the report.** Without it, only `workflow.md` and the settings of Claude Code say what needs a question. To keep the rules, keep the file as a file of the project, or move it to `~/.claude/rules`. In the other case, remove its import from `CLAUDE.md` and the links to it from `workflow.md`
+  - `code-style.md` from the template. A project that has the file keeps it
+  - The hook before a push, the question about a file with secrets before a commit, and the `ask` rules of the template. **Caution: nothing in the plugin asks before a push to the main branch now. Protect this branch on the server.** The `ask` rules that a project has already stay in its `.claude/settings.json`
+
 ### 3.0.0
 
 - Changed:

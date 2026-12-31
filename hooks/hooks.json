@@ -1,5 +1,5 @@
 {
-  "description": "Names the rule files of the files that a shell command uses, checks the rule files before a commit, asks before a push that can change the main branch, and compares the shared rules of the project with the plugin.",
+  "description": "Names the rule files of the files that a shell command uses, checks the rule files before a commit, compares the shared rules of the project with the plugin, and looks that a review or an audit changes no file.",
   "hooks": {
     "PreToolUse": [
       {
@@ -12,13 +12,28 @@
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/before-push.mjs\"",
-            "timeout": 10
-          },
-          {
-            "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/name-rules.mjs\"",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/snapshot-start.mjs\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/snapshot-compare.mjs\"",
+            "timeout": 20
           }
         ]
       }
@@ -31,6 +46,29 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "^web-rulekeeper:(project-review|project-audit-rules)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/snapshot-start.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/snapshot-compare.mjs\"",
+            "timeout": 20
           }
         ]
       }

@@ -1,4 +1,4 @@
-// What both hooks share. A hook never breaks the work: each unexpected error ends in silence.
+// What the hooks share. A hook never breaks the work: each unexpected error ends in silence.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { PLUGIN_NAME, RECORD } from '../../scripts/shared/plugin.mjs'

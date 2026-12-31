@@ -3,8 +3,7 @@
 //
 // Usage: node rules-check.mjs [--root <folder>] [--json]
 //        node rules-check.mjs --files <file> [--files <file>]   the rules that apply to these files
-//        node rules-check.mjs --changed <base>                  the same for the diff from <base>, for example origin/main,
-//                                                               with the mode and the groups of a review
+//        node rules-check.mjs --changed <base>                  the same for the diff from <base>, for example origin/main
 //        node rules-check.mjs --changed HEAD                    the same for the changes without a commit
 //
 // Exit code: 0 without errors, 1 with errors, 2 when the arguments are wrong.
@@ -352,20 +351,6 @@ export function rulesFor(rules, files) {
   }
 }
 
-export const MAX_GROUPS = 10
-
-/** The groups of a review: one for each rule file with `paths`, and `shared`. The smallest ones join above the maximum. */
-export function reviewGroups(found, files) {
-  const groups = found.rules.filter((rule) => !LISTS.includes(rule.file)).map((rule) => ({ rules: [rule.file], files: rule.files }))
-  const count = groups.length
-  while (groups.length > MAX_GROUPS - 1) {
-    groups.sort((a, b) => b.files.length - a.files.length)
-    const [b, a] = [groups.pop(), groups.pop()]
-    groups.push({ rules: [...a.rules, ...b.rules], files: [...new Set([...a.files, ...b.files])].sort() })
-  }
-  return { mode: count > 1 ? 'agents' : 'one model', groups: [...groups, { rules: ['shared'], files }] }
-}
-
 /** The files that differ from `base`, the new ones included. `deleted` has the files that are gone, `first` is true before the first commit. */
 export function changedFiles(root, base) {
   const list = (...args) => {
@@ -404,8 +389,7 @@ function main() {
     // The rules of a deleted file apply too: they can name it.
     const found = rulesFor(result.rules, [...scope, ...deleted])
     found.uncovered = found.uncovered.filter((file) => !deleted.includes(file))
-    const review = reviewGroups(found, [...scope, ...deleted])
-    if (options.json) return console.log(JSON.stringify({ files: scope, deleted, ...found, review }, null, 2))
+    if (options.json) return console.log(JSON.stringify({ files: scope, deleted, ...found }, null, 2))
     console.log(`Project: ${root}\nFiles: ${scope.length}, deleted: ${deleted.length}`)
     console.log('\nRule files with paths that apply:')
     for (const rule of found.rules) console.log(`- ${rule.file}: ${rule.files.join(', ')}`)
@@ -416,8 +400,6 @@ function main() {
     console.log('\nFiles that no rule file names:')
     for (const file of found.uncovered) console.log(`- ${file}`)
     if (!found.uncovered.length) console.log('- none')
-    console.log(`\nReview: ${review.mode}. The groups for the mode agents:`)
-    review.groups.forEach((group, i) => console.log(`${i + 1}. ${group.rules.join(', ')}: ${group.rules[0] === 'shared' ? 'all files' : group.files.join(', ')}`))
     return
   }
 
@@ -426,9 +408,10 @@ function main() {
   else {
     console.log(`Project: ${root}`)
     for (const problem of result.problems) console.log(`${problem.level.toUpperCase()} ${problem.type} ${problem.file}:${problem.line} ${problem.message}`)
-    console.log(`${result.docs.length} documents, ${result.pages.length} other Markdown files, ${errors} errors, ${result.problems.length - errors} warnings`)
     console.log(`\nLoaded in each session: ${result.session.reduce((sum, file) => sum + file.lines, 0)} lines`)
     for (const file of result.session) console.log(`- ${file.file}: ${file.lines}`)
+    // The last line, because Claude often reads only the end of the output.
+    console.log(`\n${result.docs.length} documents, ${result.pages.length} other Markdown files, ${errors} errors, ${result.problems.length - errors} warnings`)
   }
   process.exitCode = errors ? 1 : 0
 }

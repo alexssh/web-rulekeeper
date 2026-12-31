@@ -1,7 +1,7 @@
 {
   "name": "web-rulekeeper",
   "displayName": "Web Rulekeeper",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Project rules and decisions for Claude, best with JS/TS",
   "author": {
     "name": "Alex Sushkov",
@@ -16,7 +16,7 @@
     "claude-md",
     "conventions",
     "code-review",
-    "project-setup",
+    "project-rules",
     "documentation",
     "frontend",
     "web"

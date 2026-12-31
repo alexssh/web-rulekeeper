@@ -6,7 +6,7 @@
 //        node language-check.mjs --files <file> [--files <file>]   only these files
 //        node language-check.mjs --changed <base>                  only the files that differ from <base>, for example HEAD
 //
-// It skips a project without `language.md`, a file in another language, and a shared file that equals the template.
+// It skips a project without `language.md`, also with --files, a file in another language, and a shared file that equals the template.
 // The results are hints: a script doesn't understand a sentence. Exit code: 0 without problems, 1 with problems, 2 wrong arguments.
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -190,7 +190,7 @@ function main() {
   const root = options.root ? path.resolve(options.root[0]) : projectRoot(process.cwd())
   if (!existsSync(root)) fail(`No folder ${root}`)
   if (options._.length) fail(`Unknown argument ${options._[0]}. Use --files for a file`)
-  if (!options.files && !isFile(path.join(root, LANGUAGE))) return console.log(`No ${LANGUAGE}, so the project doesn't use these rules. Nothing to check`)
+  if (!isFile(path.join(root, LANGUAGE))) return console.log(`No ${LANGUAGE}, so the project doesn't use these rules. Nothing to check`)
   let scope
   if (options.files) {
     scope = options.files.map((file) => fromRoot(root, file))

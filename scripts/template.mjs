@@ -5,7 +5,6 @@
 //
 //   copy [--main <file>]        copies the files that the project doesn't have, and writes the record.
 //                               Skips the CLAUDE.md of the template when --main is another file, for example CLAUDE.md
-//   settings                    adds the missing `ask` rules to .claude/settings.json
 //   status [--json]             shows for each shared file who changed it. Changes nothing
 //   take <file>... [--overwrite]
 //                               copies these shared files from the template. Writes over a text of the user only with --overwrite
@@ -15,7 +14,7 @@
 //                               file with an open change, unless --keep says that the text of the project is the final one
 //   index                       fills .claude/rules/index.md: a line for each rule file, from its title and first sentence
 //
-// When the project has a newer template than this plugin, only `status`, `settings` and `index` work.
+// When the project has a newer template than this plugin, only `status` and `index` work.
 //
 // Exit code: 0 done, 1 a person must decide, 2 the arguments or the files are wrong.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
@@ -25,10 +24,8 @@ import { hash, isFile, read, readJson, walk } from './shared/files.mjs'
 import { git, projectRoot } from './shared/git.mjs'
 import { fail, parseArgs, start } from './shared/command-line.mjs'
 import { INDEX, indexLines, parseRule, ruleHeading } from './rules-check.mjs'
-import { compare } from './version.mjs'
 
 const SHARED = '.claude/shared'
-const SETTINGS = '.claude/settings.json'
 
 const markdown = (dir) => (existsSync(dir) ? readdirSync(dir).filter((file) => file.endsWith('.md') && isFile(path.join(dir, file))).sort() : [])
 const templateFiles = () => markdown(path.join(TEMPLATE, 'shared'))
@@ -41,6 +38,13 @@ export function readRecord(root) {
   // The record is a file of the project, so its version can have any text. Only a real version goes on.
   const version = /^\d+\.\d+\.\d+$/.test(record.version) ? record.version : null
   return { ...record, version, files: record.files ?? {}, skipped: record.skipped ?? {} }
+}
+
+/** Negative when `a` is lower than `b`. Both have the form x.y.z. */
+export function compare(a, b) {
+  const [left, right] = [a, b].map((text) => text.split('.').map(Number))
+  const at = left.findIndex((number, i) => number !== right[i])
+  return at < 0 ? 0 : left[at] - right[at]
 }
 
 /** True when another computer with a newer plugin wrote the shared rules of the project. */
@@ -109,27 +113,6 @@ function copy(root, options) {
   } else done.kept.push(RECORD)
   console.log(`Copied:\n${done.copied.map((file) => `- ${file}`).join('\n') || '- none'}`)
   console.log(`Kept, compare them with ${TEMPLATE}:\n${done.kept.map((file) => `- ${file}`).join('\n') || '- none'}`)
-}
-
-function settings(root) {
-  const file = path.join(root, SETTINGS)
-  const wanted = readJson(path.join(TEMPLATE, 'settings.json')).permissions.ask
-  let current = {}
-  if (isFile(file)) {
-    try {
-      current = readJson(file)
-    } catch (error) {
-      fail(`${SETTINGS} is not valid JSON, so nothing changed: ${error.message}`)
-    }
-  }
-  const permissions = current.permissions ?? {}
-  const missing = wanted.filter((rule) => !(permissions.ask ?? []).includes(rule))
-  if (!missing.length) return console.log('No missing rules')
-  const indent = isFile(file) ? (read(file).match(/^([ \t]+)"/m)?.[1] ?? '  ') : '  '
-  const next = { ...current, permissions: { ...permissions, ask: [...(permissions.ask ?? []), ...missing] } }
-  mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(next, null, indent)}\n`)
-  console.log(`Added to ask:\n${missing.map((rule) => `- ${rule}`).join('\n')}`)
 }
 
 // The text of the project that `take` can replace: git or the template has it.
@@ -248,7 +231,7 @@ function show(root, options) {
 function main() {
   const options = parseArgs(process.argv.slice(2), ['json', 'overwrite'])
   const root = options.root ? path.resolve(options.root[0]) : projectRoot(process.cwd())
-  const commands = { copy, settings, status: show, take, merge, record, index }
+  const commands = { copy, status: show, take, merge, record, index }
   const command = commands[options._[0]]
   if (!command) fail(`Usage: node template.mjs ${Object.keys(commands).join(' | ')} [--root <folder>]`)
   if (!existsSync(root)) fail(`No folder ${root}`)

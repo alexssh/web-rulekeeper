@@ -1,15 +1,16 @@
 // Run: node --test tests/*.test.mjs
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { checkBlock, checkLanguage, jsdocBlocks, markdownBlocks, readGlossary } from '../scripts/language-check.mjs'
 import { hash, walk } from '../scripts/shared/files.mjs'
-import { globToRegExp, parseRule, reviewGroups } from '../scripts/rules-check.mjs'
-import { newHeading, nextVersion } from '../scripts/version.mjs'
+import { globToRegExp, parseRule } from '../scripts/rules-check.mjs'
+import { compare } from '../scripts/template.mjs'
+import { changesSince, takeSnapshot } from '../hooks/shared/snapshot.mjs'
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -46,7 +47,7 @@ function ready(t) {
   p.write('.claude/CLAUDE.md', '# Shop\n\nA shop.\n\n@workflow.md\n')
   p.write('.claude/workflow.md', '# Workflow\n\nThe work goes in the main branch.\n')
   // The tests name each rule file, so the project has only its own.
-  for (const name of ['code-style.md', 'documentation.md']) rmSync(p.file(`.claude/rules/${name}`))
+  rmSync(p.file('.claude/rules/documentation.md'))
   p.write('.claude/rules/cart.md', "---\npaths:\n  - 'src/cart/**'\n---\n\n# Cart\n\nThe life of a cart.\n")
   p.write('.claude/rules/index.md', '# Rules\n\n- [Cart](cart.md): The life of a cart.\n')
   p.commit()
@@ -83,7 +84,9 @@ test('rules-check finds each kind of error, and skips the examples', (t) => {
   p.write('.claude/rules/old.md', "---\npaths: ['src/old/**']\n---\n\n# Old\n\nText.\n")
   const found = problems(p).map((item) => `${item.level} ${item.type}`).sort()
   assert.deepEqual(found, ['error command', 'error glob', 'error import', 'error index', 'error link', 'warning todo'])
-  assert.equal(p.tool('rules-check').status, 1)
+  const printed = p.tool('rules-check')
+  assert.equal(printed.status, 1)
+  assert.match(printed.stdout.trimEnd().split('\n').at(-1), /^\d+ documents, .* [1-9]\d* errors, \d+ warnings$/)
 })
 
 test('rules-check finds a wrong link in each Markdown file, and only its links', (t) => {
@@ -113,10 +116,10 @@ test('copy keeps the files of the user and skips a second main document', (t) =>
   assert.equal(p.git('hash-object', '.claude/shared/knowledge.md').stdout.trim(), hash(p.file('.claude/shared/knowledge.md')))
 })
 
-test('the workflow and the rules for the code come one time, and then belong to the project', (t) => {
+test('the workflow and the rules for the JSDoc come one time, and then belong to the project', (t) => {
   const p = project(t)
   p.tool('template', 'copy')
-  const own = ['workflow.md', 'rules/code-style.md', 'rules/documentation.md']
+  const own = ['workflow.md', 'rules/documentation.md']
   for (const file of own) {
     assert.equal(p.read(`.claude/${file}`), readFileSync(path.join(PLUGIN, 'templates/claude', file), 'utf8'))
     assert.deepEqual(problems(p).filter((item) => item.level === 'error' && item.type === 'link' && item.file === `.claude/${file}`), [])
@@ -125,23 +128,10 @@ test('the workflow and the rules for the code come one time, and then belong to 
   p.tool('template', 'copy')
   for (const file of own) assert.equal(p.read(`.claude/${file}`), '# Mine\n\nMine.\n')
   p.tool('template', 'index')
-  assert.match(p.read('.claude/rules/index.md'), /code-style\.md[\s\S]*documentation\.md/)
+  assert.match(p.read('.claude/rules/index.md'), /documentation\.md/)
   assert.match(p.tool('template', 'status').stdout, /Up to date/)
-  assert.doesNotMatch(p.read('.claude/shared/template.json'), /workflow|code-style|documentation/)
-})
-
-test('settings adds only the missing rules, and keeps the rest', (t) => {
-  const p = project(t, { '.claude/settings.json': '{\n    "model": "x",\n    "permissions": {\n        "allow": ["Bash(ls)"],\n        "ask": ["Bash(mine)"]\n    }\n}\n' })
-  p.tool('template', 'settings')
-  const text = p.read('.claude/settings.json')
-  const { model, permissions } = JSON.parse(text)
-  assert.deepEqual([model, permissions.allow, permissions.ask[0]], ['x', ['Bash(ls)'], 'Bash(mine)'])
-  assert.ok(permissions.ask.length > 5 && text.startsWith('{\n    "model"'))
-  p.tool('template', 'settings')
-  assert.equal(p.read('.claude/settings.json'), text)
-  p.write('.claude/settings.json', '{ // note\n}')
-  assert.equal(p.tool('template', 'settings').status, 2)
-  assert.equal(p.read('.claude/settings.json'), '{ // note\n}')
+  assert.doesNotMatch(p.read('.claude/shared/template.json'), /workflow|documentation/)
+  assert.equal(existsSync(p.file('.claude/settings.json')), false)
 })
 
 test('status gives each file its case, and merge joins both sides', (t) => {
@@ -157,8 +147,6 @@ test('status gives each file its case, and merge joins both sides', (t) => {
     p.write(shared(name), old(name))
     record.files[name] = hash(p.file(shared(name)))
   }
-  delete record.files['work-with-user.md']
-  rmSync(p.file(shared('work-with-user.md')))
   record.skipped['refused.md'] = 'no'
   record.files['dropped.md'] = 'x'
   p.write(shared('dropped.md'), 'mine')
@@ -169,7 +157,7 @@ test('status gives each file its case, and merge joins both sides', (t) => {
     rmSync(p.file(shared('knowledge.md')))
   assert.deepEqual(cases(), {
     'documents.md': 'author changed it', 'dropped.md': 'removed, you changed it',
-    'knowledge.md': 'you deleted it', 'language.md': 'both changed it', 'own.md': 'own', 'refused.md': 'skipped', 'work-with-user.md': 'added',
+    'knowledge.md': 'you deleted it', 'language.md': 'both changed it', 'own.md': 'own', 'refused.md': 'skipped',
   })
 
   const out = mkdtempSync(path.join(tmpdir(), 'merge '))
@@ -184,7 +172,7 @@ test('status gives each file its case, and merge joins both sides', (t) => {
   const missing = p.tool('template', 'record')
   assert.equal(missing.status, 1)
   assert.match(missing.stderr, /knowledge\.md/)
-  const skips = ['--skip', 'work-with-user.md=No users', '--skip', 'knowledge.md=No']
+  const skips = ['--skip', 'knowledge.md=No']
   const open = p.tool('template', 'record', ...skips)
   assert.equal(open.status, 1)
   assert.match(open.stderr, /- documents\.md: author changed it\n- dropped\.md: .*\n- language\.md: both changed it/)
@@ -208,6 +196,19 @@ test('status gives each file its case, and merge joins both sides', (t) => {
   p.write(shared('template.json'), JSON.stringify(last))
   assert.deepEqual([cases()['documents.md'], cases()['language.md']], ['same', 'equal'])
   assert.equal(p.hook('name-rules', { tool_input: { command: 'cat .claude/rules/a.md' } }), null)
+})
+
+test('status shows a new shared file, and a removed one that the project did not change', (t) => {
+  const p = ready(t)
+  const record = JSON.parse(p.read('.claude/shared/template.json'))
+  delete record.files['documents.md']
+  rmSync(p.file('.claude/shared/documents.md'))
+  p.write('.claude/shared/work-with-user.md', 'Old.\n')
+  record.files['work-with-user.md'] = hash(p.file('.claude/shared/work-with-user.md'))
+  p.write('.claude/shared/template.json', JSON.stringify(record))
+  const { files } = JSON.parse(p.tool('template', 'status', '--json').stdout)
+  const found = Object.fromEntries(files.map((item) => [item.file, item.action]))
+  assert.deepEqual([found['documents.md'], found['work-with-user.md']], ['add', 'delete'])
 })
 
 test('migration: a backup one time, and each loss is visible', (t) => {
@@ -315,15 +316,11 @@ test('rules-check works with a wrong glob, a wrong package.json and a package wi
   assert.equal(p.hook('before-commit', commit).permissionDecision, 'deny')
 })
 
-test('the review gets the rules of deleted files and ten groups at most', (t) => {
+test('the review gets the rules of deleted files', (t) => {
   const p = ready(t)
   rmSync(p.file('src/cart/cart.ts'))
   const found = JSON.parse(p.tool('rules-check', '--changed', 'HEAD', '--json').stdout)
   assert.deepEqual([found.rules[0].file, found.deleted, found.uncovered], ['.claude/rules/cart.md', ['src/cart/cart.ts'], []])
-  const many = Array.from({ length: 14 }, (_, i) => ({ file: `r${i}.md`, files: ['a', `b${i}`] }))
-  const review = reviewGroups({ rules: many }, ['a'])
-  assert.deepEqual([review.mode, review.groups.length, review.groups.flatMap((group) => group.rules).length], ['agents', 10, 15])
-  assert.equal(reviewGroups({ rules: many.slice(0, 1) }, ['a']).mode, 'one model')
 })
 
 test('a package of a monorepo is a project of its own', (t) => {
@@ -370,50 +367,13 @@ test('the commit hook stops three times at most, and not for a new line number',
   assert.deepEqual(results, ['deny', 'deny', undefined])
 })
 
-test('the commit hook finds the folder, and asks about a file with secrets', (t) => {
+test('the commit hook finds the folder', (t) => {
   const p = ready(t)
-  p.write('.env', 'KEY=1')
-  p.write('.env.example', 'KEY=')
-  const run = (command, cwd = p.root) => p.hook('before-commit', { cwd, tool_input: { command } })
-  const asked = run('git add -A && git commit -m "x"')
-  assert.equal(asked.permissionDecision, 'ask')
-  assert.match(asked.permissionDecisionReason, /- \.env\nSay/)
-  assert.equal(run('git commit -m x'), null)
-  for (const command of [`cd "${p.root}" && git add . && git commit -m x`, `git -C "${p.root}" add . && git -C "${p.root}" commit -m x`]) {
-    assert.equal(run(command, tmpdir())?.permissionDecision, 'ask', command)
-  }
-  assert.equal(run('cd / && git add . && git commit -m x'), null)
-})
-
-test('the push hook asks before a push that can change the main branch', (t) => {
-  const p = ready(t)
-  const asks = (command) => p.hook('before-push', { tool_input: { command } })?.permissionDecision === 'ask'
-  for (const command of ['git push', 'git push -u origin HEAD', 'git commit -m "a; b" && git push origin']) assert.ok(asks(command), command)
-  p.git('switch', '-qc', 'feature/x')
-  for (const command of ['git push', 'git push -u origin feature/x', 'git push origin HEAD', 'git push 2>&1 | tail', 'echo "git push -f"', 'git push --follow-tags', 'git push --dry-run -f', 'git push origin main-menu']) assert.ok(!asks(command), command)
-  const bad = ['git push origin main', 'git push origin HEAD:refs/heads/main', 'git push origin +feature/x', 'git push -fu origin feature/x', 'git push --mirror', 'git push origin :x',
-    'git push --delete origin x', 'git push --force-with-lease', `cd "${p.root}" && git -c a.b=c push origin "main"`, 'git push --all']
-  for (const command of bad) assert.ok(asks(command), command)
-})
-
-test('ci-wait reads the last commit, and always ends', { skip: process.platform === 'win32' }, (t) => {
-  const p = ready(t)
-  const bin = p.file('node_modules/bin')
-  const head = p.git('rev-parse', 'HEAD').stdout.trim()
-  const run = (sha, checks, error = '') => {
-    p.write('node_modules/bin/gh', `#!/bin/sh\nif [ "$2" = view ]; then echo '{"headRefOid":"${sha}"}'; else echo '${error}' >&2; echo '${checks}'; fi\n`)
-    chmodSync(path.join(bin, 'gh'), 0o755)
-    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }
-    return spawnSync('node', [path.join(PLUGIN, 'scripts/ci-wait.mjs'), '7', '--minutes', '0.01', '--every', '0.1'], { cwd: p.root, env, encoding: 'utf8' })
-  }
-  const check = (bucket) => `[{"name":"test","bucket":"${bucket}","link":"u"}]`
-  assert.equal(run(head, check('pass')).status, 0)
-  assert.equal(run(head, check('fail')).status, 1)
-  assert.equal(run(head, check('pending')).status, 3)
-  assert.equal(run('old', check('pass')).status, 3)
-  assert.equal(run(head, '', 'no checks reported on the branch').status, 3)
-  assert.equal(run(head, '', 'run gh auth login').status, 2)
-  assert.equal(p.tool('ci-wait').status, 2)
+  p.git('mv', 'src/cart', 'src/basket')
+  const run = (command, session) => p.hook('before-commit', { cwd: tmpdir(), session_id: session, tool_input: { command } })?.permissionDecision
+  assert.equal(run(`cd "${p.root}" && git add . && git commit -m x`, `${p.root}1`), 'deny')
+  assert.equal(run(`git -C "${p.root}" commit -m x`, `${p.root}2`), 'deny')
+  assert.equal(run('cd / && git commit -m x', `${p.root}3`), undefined)
 })
 
 test('the hooks are silent in another project', (t) => {
@@ -467,6 +427,7 @@ test('language-check selects the files', (t) => {
   assert.equal(run('--files', p.file('README.md')).problems.length, 1)
   rmSync(p.file('.claude/shared/language.md'))
   assert.match(p.tool('language-check').stdout, /Nothing to check/)
+  assert.match(p.tool('language-check', '--files', 'README.md').stdout, /Nothing to check/)
 })
 
 test('the template follows its own language', () => {
@@ -474,37 +435,9 @@ test('the template follows its own language', () => {
   assert.deepEqual(found, [])
 })
 
-test('the next version', () => {
-  const cases = [['1.2.3', 'patch', '1.2.4'], ['1.2.3', 'minor', '1.3.0'], ['1.2.3', 'major', '2.0.0'], ['2.0.0-beta.1', 'major', '2.0.0'], ['1.2.3', '1.10.0', '1.10.0'], ['7', undefined, '8']]
-  for (const [now, step, next] of cases) assert.equal(nextVersion(now, step), next)
-  for (const [now, step] of [['1.2.3', undefined], ['1.2.3', '1.2.3'], ['1.2.3', '4'], ['7', 'patch'], ['x', 'patch']]) assert.throws(() => nextVersion(now, step))
-  const heading = (last) => newHeading(['## [Unreleased]', last], 0, '2.0.0', '2026-12-18')
-  assert.equal(heading('## [1.0.0] - 2026-01-01'), '## [2.0.0] - 2026-12-18')
-  assert.equal(heading('## Version 1.0.0'), '## Version 2.0.0')
-  assert.equal(heading('## v1.0.0 (2026-01-01)'), '## v2.0.0 (2026-12-18)')
-})
-
-test('version changes three files or nothing, and prints the notes', (t) => {
-  const p = project(t, {
-    'package.json': '{\n    "dependencies": { "a": "1.0.0" },\n    "version": "1.0.0"\n}\n',
-    'package-lock.json': '{\n  "version": "1.0.0",\n  "packages": {\n    "": {\n      "version": "1.0.0"\n    },\n    "node_modules/a": {\n      "version": "1.0.0"\n    }\n  }\n}\n',
-    'CHANGELOG.md': '# Changelog\r\n\r\n### Unpublished\r\n\r\n### 1.0.0\r\n\r\n- Old\r\n',
-  })
-  p.write('package.json', `\uFEFF${p.read('package.json')}`)
-  const before = p.read('package.json')
-  assert.equal(p.tool('version', 'bump', 'minor').status, 2)
-  assert.equal(p.read('package.json'), before)
-  p.write('CHANGELOG.md', p.read('CHANGELOG.md').replace('### Unpublished\r\n', '### Unpublished\r\n\r\n- New\r\n'))
-  assert.equal(p.tool('version', 'notes', 'unpublished').stdout, '- New\n')
-  p.tool('version', 'bump', 'minor', '--dry-run')
-  assert.equal(p.read('package.json'), before)
-  assert.equal(p.tool('version', 'bump', 'minor').status, 0)
-  assert.equal(p.read('package.json'), before.replace('"version": "1.0.0"', '"version": "1.1.0"'))
-  const lock = JSON.parse(p.read('package-lock.json'))
-  assert.deepEqual([lock.version, lock.packages[''].version, lock.packages['node_modules/a'].version], ['1.1.0', '1.1.0', '1.0.0'])
-  assert.match(p.read('CHANGELOG.md'), /\r\n### 1\.1\.0\r\n\r\n- New\r\n/)
-  assert.equal(p.tool('version', 'notes').stdout, '- New\n')
-  assert.equal(p.tool('version', 'notes', 'v1.0.0').stdout, '- Old\n')
+test('compare orders the versions by their numbers', () => {
+  assert.ok(compare('1.2.3', '1.10.0') < 0 && compare('2.0.0', '1.9.9') > 0)
+  assert.equal(compare('3.0.0', '3.0.0'), 0)
 })
 
 test('--changed HEAD works before the first commit', (t) => {
@@ -552,4 +485,217 @@ test('the hook names the rules of a shell command one time', (t) => {
   // The command shows the rule itself.
   assert.equal(hook('cat .claude/rules/cart.md', { agent_id: 'a2' }), undefined)
   assert.equal(hook('cat src/cart/cart.ts', { agent_id: 'a2' }), undefined)
+})
+
+test('snapshot names each change, also in a file that was changed before', (t) => {
+  const p = ready(t)
+  p.write('.gitignore', 'dist\n')
+  p.write('gone.txt', 'x')
+  p.write('logo.png', Buffer.from([0xff, 0xfe]))
+  p.write('src/cart/cart.ts', 'export const a = 1\n')
+  const save = () => {
+    const file = takeSnapshot(p.root)
+    t.after(() => rmSync(path.dirname(file), { recursive: true, force: true }))
+    return file
+  }
+  const before = p.git('status', '--short').stdout
+  const file = save()
+  assert.equal(p.git('status', '--short').stdout, before)
+  p.write('dist/out.js', 'x')
+  assert.deepEqual(changesSince(file), { files: [], commit: null })
+
+  p.write('src/cart/cart.ts', 'export const a = 2\n')
+  p.write('logo.png', Buffer.from([0xff, 0xfd]))
+  assert.equal(p.git('status', '--short').stdout, before)
+  p.write('new.txt', 'x')
+  rmSync(p.file('gone.txt'))
+  assert.deepEqual(changesSince(file).files.map(({ kind, name }) => `${kind}: ${name}`), ['gone: gone.txt', 'changed: logo.png', 'new: new.txt', 'changed: src/cart/cart.ts'])
+
+  const second = save()
+  p.commit()
+  assert.deepEqual(changesSince(second).files, [])
+  assert.match(changesSince(second).commit, /^\w{40}, now \w{40}$/)
+})
+
+test('snapshot leaves out what a new commit has, and names the rest', (t) => {
+  const p = project(t, { 'a.txt': '1', 'b.txt': '1', 'c.txt': '1', 'd.txt': '1', 'shop/e.txt': '1' })
+  const save = (root = p.root) => {
+    const file = takeSnapshot(root)
+    t.after(() => rmSync(path.dirname(file), { recursive: true, force: true }))
+    return file
+  }
+  const names = (file) => changesSince(file).files.map(({ kind, name }) => `${kind}: ${name}`)
+  // Before the first commit there is no HEAD to compare with.
+  const first = save()
+  p.write('a.txt', '2')
+  p.commit()
+  assert.deepEqual(names(first), [])
+
+  p.write('b.txt', 'work of the user')
+  p.write('draft.txt', '1')
+  const file = save()
+  const part = save(p.file('shop'))
+  p.write('a.txt', '3')
+  p.write('new.txt', '1')
+  p.write('shop/e.txt', '2')
+  rmSync(p.file('c.txt'))
+  p.git('add', 'a.txt', 'new.txt', 'c.txt', 'shop')
+  p.git('commit', '-qm', 'x')
+  assert.deepEqual([names(file), names(part)], [[], []])
+  // A file that changed again after its commit, one that lost its work without a commit, and two that no commit has.
+  p.write('a.txt', '4')
+  p.git('checkout', '-q', '--', 'b.txt')
+  p.write('d.txt', '2')
+  rmSync(p.file('draft.txt'))
+  assert.deepEqual(names(file), ['changed: a.txt', 'changed: b.txt', 'changed: d.txt', 'gone: draft.txt'])
+})
+
+/** A project with the hooks of the review, as Claude Code calls them. */
+function reviewed(t) {
+  const p = project(t, { 'a.txt': '1', 'b.txt': '1' })
+  p.commit()
+  // The hooks write into the temporary folder of the system. Here each test has its own.
+  const tmp = mkdtempSync(path.join(tmpdir(), 'rulekeeper-hooks-'))
+  const old = process.env.TMPDIR
+  process.env.TMPDIR = tmp
+  t.after(() => {
+    if (old === undefined) delete process.env.TMPDIR
+    else process.env.TMPDIR = old
+    rmSync(tmp, { recursive: true, force: true })
+  })
+  return Object.assign(p, {
+    snapshots: () => readdirSync(tmp).filter((name) => name.startsWith('rulekeeper-snapshot-')).length,
+    typed: (name = 'web-rulekeeper:project-review') => p.hook('snapshot-start', { hook_event_name: 'UserPromptExpansion', command_name: name }),
+    called: (skill = 'web-rulekeeper:project-audit-rules', more = {}) => p.hook('snapshot-start', { hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill }, ...more }),
+    stop: () => p.hook('snapshot-compare', { hook_event_name: 'Stop' }),
+    edit: (more = {}) => p.hook('snapshot-compare', { hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: p.file('b.txt') }, ...more }),
+  })
+}
+
+test('the start of a review or an audit saves a snapshot and says nothing', (t) => {
+  const p = reviewed(t)
+  for (const start of [() => p.called('web-rulekeeper:project-setup'), () => p.typed('project-review'), () => p.called(undefined, { agent_id: 'a1' })]) {
+    assert.equal(start(), null)
+    assert.equal(p.snapshots(), 0)
+  }
+  assert.equal(p.typed(), null)
+  assert.equal(p.called(), null)
+  assert.equal(p.snapshots(), 2)
+})
+
+test('a change during the review speaks one time at the end, also after a plan', (t) => {
+  const p = reviewed(t)
+  p.typed()
+  // The plan ends the first answer without a change, and the review goes on after the yes.
+  assert.equal(p.stop(), null)
+  p.write('.claude/settings.local.json', '{}')
+  assert.equal(p.stop(), null)
+  p.write('a.txt', '2')
+  const found = p.stop()
+  assert.equal(found.hookEventName, 'Stop')
+  assert.match(found.additionalContext, /- changed: "a\.txt"\n/)
+  assert.equal(p.stop(), null)
+
+  p.called()
+  for (let i = 0; i < 12; i++) p.write(`new/${i}.txt`, '')
+  assert.match(p.stop().additionalContext, /- and 2 more\n/)
+})
+
+const isStopped = (found) => found?.permissionDecision === 'deny'
+/** An edit with its own text. */
+const edit = (text) => ({ tool_input: { file_path: 'b.txt', old_string: '1', new_string: text } })
+
+test('each edit after the start of a review is stopped one time', (t) => {
+  const p = reviewed(t)
+  assert.equal(p.edit(), null)
+
+  p.typed()
+  assert.equal(p.stop(), null)
+  // An edit of a subagent is not an edit of the review.
+  assert.equal(p.edit({ agent_id: 'a1' }), null)
+  const found = p.edit(edit('2'))
+  assert.deepEqual([found.hookEventName, found.permissionDecision], ['PreToolUse', 'deny'])
+  assert.doesNotMatch(found.permissionDecisionReason, /These changed/)
+  // A changed second try is a new edit. The order of the fields makes no other edit.
+  assert.ok(isStopped(p.edit(edit('3'))))
+  assert.ok(isStopped(p.edit({ ...edit('2'), tool_name: 'Write' })))
+  assert.equal(p.edit({ tool_input: { new_string: '3', old_string: '1', file_path: 'b.txt' } }), null)
+  // The review is over.
+  assert.equal(p.edit(edit('4')), null)
+  p.write('b.txt', '4')
+  assert.equal(p.stop(), null)
+
+  // The next review knows no edit of the last one.
+  p.called()
+  assert.ok(isStopped(p.edit(edit('3'))))
+})
+
+test('all the edits of one message are stopped, also at the same time and after a delay', async (t) => {
+  const p = reviewed(t)
+  const together = (texts) => Promise.all(texts.map((text) => new Promise((resolve, reject) => {
+    const child = spawn('node', [path.join(PLUGIN, 'hooks/snapshot-compare.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] })
+    let out = ''
+    child.stdout.on('data', (data) => (out += data))
+    child.on('error', reject)
+    child.on('close', () => resolve(out ? JSON.parse(out).hookSpecificOutput : null))
+    child.stdin.end(JSON.stringify({ cwd: p.root, session_id: p.root, hook_event_name: 'PreToolUse', tool_name: 'Edit', ...edit(text) }))
+  })))
+  for (const texts of [['2', '3'], ['2', '3', '4']]) {
+    p.typed()
+    p.write('a.txt', texts.join())
+    const found = await together(texts)
+    assert.deepEqual(found.map(isStopped), texts.map(() => true))
+    // Only one of them names the change.
+    assert.equal(found.filter(({ permissionDecisionReason: reason }) => reason.includes('"a.txt"')).length, 1)
+    assert.deepEqual(await together(texts), texts.map(() => null))
+  }
+
+  p.typed()
+  assert.ok(isStopped(p.edit(edit('2'))))
+  // Longer than the second that an older version waited.
+  await new Promise((resolve) => setTimeout(resolve, 1300))
+  assert.ok(isStopped(p.edit(edit('3'))))
+})
+
+test('after a stopped edit the end of the answer names only a later change', (t) => {
+  const p = reviewed(t)
+  p.called()
+  p.write('a.txt', '2')
+  assert.match(p.edit().permissionDecisionReason, /after the start of the review or the audit, and not before it:\n- changed: "a\.txt"\n/)
+  // Claude obeys and finishes the report.
+  assert.equal(p.stop(), null)
+  p.write('b.txt', '2')
+  const { additionalContext: text } = p.stop()
+  assert.match(text, /- changed: "b\.txt"\n/)
+  assert.doesNotMatch(text, /a\.txt/)
+  assert.equal(p.stop(), null)
+
+  // The same file changes again after the message.
+  p.called()
+  p.write('a.txt', '3')
+  assert.match(p.edit().permissionDecisionReason, /"a\.txt"/)
+  p.write('a.txt', '4')
+  assert.match(p.stop().additionalContext, /"a\.txt"/)
+})
+
+test('the fixes that go into a commit are no news', (t) => {
+  const p = reviewed(t)
+  // The review, the stopped edit, the edit and the commit in one answer.
+  p.called()
+  assert.ok(isStopped(p.edit()))
+  assert.equal(p.edit(), null)
+  p.write('b.txt', '2')
+  p.commit()
+  assert.equal(p.stop(), null)
+
+  // The code is there before the review. A shell command fixes it, and the commit has the fix.
+  p.write('a.txt', '2')
+  p.called()
+  p.write('a.txt', '3')
+  p.write('new.txt', '1')
+  p.commit()
+  assert.equal(p.stop(), null)
+  // The commit didn't end the review: a file that changes after it still counts.
+  p.write('a.txt', '4')
+  assert.match(p.stop().additionalContext, /- changed: "a\.txt"\n- the commit: /)
 })
