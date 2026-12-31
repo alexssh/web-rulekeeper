@@ -408,9 +408,10 @@ function main() {
   else {
     console.log(`Project: ${root}`)
     for (const problem of result.problems) console.log(`${problem.level.toUpperCase()} ${problem.type} ${problem.file}:${problem.line} ${problem.message}`)
-    console.log(`${result.docs.length} documents, ${result.pages.length} other Markdown files, ${errors} errors, ${result.problems.length - errors} warnings`)
     console.log(`\nLoaded in each session: ${result.session.reduce((sum, file) => sum + file.lines, 0)} lines`)
     for (const file of result.session) console.log(`- ${file.file}: ${file.lines}`)
+    // The last line, because Claude often reads only the end of the output.
+    console.log(`\n${result.docs.length} documents, ${result.pages.length} other Markdown files, ${errors} errors, ${result.problems.length - errors} warnings`)
   }
   process.exitCode = errors ? 1 : 0
 }

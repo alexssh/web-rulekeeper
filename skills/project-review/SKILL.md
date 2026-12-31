@@ -100,6 +100,8 @@ When the file of an import does not exist, the review does not see all the rules
 
 A review is automatic when its task says "Automatic review", or when the step of the workflow that starts it says so. It asks nothing, also when the user is there. Use the scope from the task, do not show the plan, and write each question in the report.
 
+An automatic review is a full review. A pass of the scripts is not the review: read the rules, compare the scope with them, and write the report into your answer, in the form of the section "Report". Do this before a fix or a commit, also when the workflow tells you to fix what you find.
+
 ## 2. Run the checks
 
 Start only after the yes to the plan, or in an automatic review.
@@ -110,7 +112,7 @@ Run the checks of the plan and save the result of each one.
 
 1. Compare each file of the scope with each rule that applies to it. Write a problem when you find it.
 2. Compare each fact about the scope in the rules and in the JSDoc with the code.
-3. Read the place and the rule of each problem again. Remove the problem when the rule does not say it.
+3. Read the place and the rule of each problem again. Remove the problem when the rule does not say it. Take each line number, also the one of the rule, from the file: with a search or from the numbered text, and not from memory.
 
 When you wrote the code in this session, compare it with the text of the rule and not with your own intention. Say in the report that the same session wrote the code.
 
@@ -171,7 +173,7 @@ Write only this line when there are no problems, no questions, each check passes
 **No problems in <scope>.** Checks pass: <commands>. Rules read: <N> files. <Only when it is true: The same session wrote this code.>
 ```
 
-In each other case write the full report. Sort the problems by severity. Count the problems of each severity in the finished list, then write the headline.
+In each other case write the full report. Sort the problems by severity. Give each problem its number. Count the problems of each severity in the finished list, then write the headline. It counts all of them.
 
 ```md
 **<N> problems in <scope>: <H> high, <M> medium, <L> low.**

@@ -19,6 +19,10 @@
   - `gaps.md` has the section `Not decided`. What Claude does until the answer goes into the document that gets the answer, because Claude does not load `gaps.md`
   - `project-setup`: asks if the review starts at once, and writes the words `Automatic review` into `workflow.md`. **Caution: without these words in `workflow.md`, the review shows its plan and waits**
   - `project-review`: the form of the report is in the skill itself. It was in a file of its own, and Claude did not read this file in 5 of 14 test runs and used another form. Claude also counts the problems after the list is complete, because the headline had wrong numbers in 2 of these runs
+  - `project-review`: an automatic review is a full review, and its report comes before a fix or a commit. In the test runs, a review before a commit often only ran the scripts and showed no report
+  - `project-review` and `project-audit-rules`: Claude takes each line number from the file, and gives each problem a number. The reports often named a wrong line of a rule or none. The audit counts its problems after the list is complete too
+  - `project-audit-rules` and `project-write-rules`: Claude can make a small fix without `project-write-rules` when the user already gave its text or result. The index and `rules-check` still belong to the fix. In the test runs, Claude did it this way and the result was right
+  - `rules-check.mjs`: prints the numbers of the errors and the warnings in the last line. Claude often reads only the end of the output, and missed them there
   - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
   - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:

@@ -84,7 +84,9 @@ test('rules-check finds each kind of error, and skips the examples', (t) => {
   p.write('.claude/rules/old.md', "---\npaths: ['src/old/**']\n---\n\n# Old\n\nText.\n")
   const found = problems(p).map((item) => `${item.level} ${item.type}`).sort()
   assert.deepEqual(found, ['error command', 'error glob', 'error import', 'error index', 'error link', 'warning todo'])
-  assert.equal(p.tool('rules-check').status, 1)
+  const printed = p.tool('rules-check')
+  assert.equal(printed.status, 1)
+  assert.match(printed.stdout.trimEnd().split('\n').at(-1), /^\d+ documents, .* [1-9]\d* errors, \d+ warnings$/)
 })
 
 test('rules-check finds a wrong link in each Markdown file, and only its links', (t) => {
