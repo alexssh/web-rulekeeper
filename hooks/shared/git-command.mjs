@@ -7,6 +7,12 @@ const unquote = (text) => text.replace(/^(['"])(.*)\1$/s, '$2')
 // Git Bash on Windows writes C:\work as /c/work.
 const fromGitBash = (folder) => (process.platform === 'win32' ? folder.replace(/^\/([a-z])(?=\/|$)/i, '$1:') : folder)
 
+// The first of them wins: an apostrophe in the text of a heredoc or in a comment opens no quote.
+const TEXTS = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)??[\t ]*\2(?=\n|$)|"(?:[^"\\]|\\[\s\S])*"|'[^']*'|(?<=^|\s)#[^\n]*/g
+
+/** The command without its texts: the body of a heredoc, the text in quotes and a comment. A git command in them does not run. */
+export const withoutTexts = (command) => command.replace(TEXTS, (text, _, end, rest) => (end ? rest : text[0] === '#' ? '' : '""'))
+
 /** The folder of the shell before the place `index` of the command. */
 export function folderAt(command, index, cwd) {
   let folder = cwd

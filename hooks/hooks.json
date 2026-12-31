@@ -1,5 +1,5 @@
 {
-  "description": "Names the rule files of the files that a shell command uses, checks the rule files before a commit, compares the shared rules of the project with the plugin, and looks that a review or an audit changes no file.",
+  "description": "Names the rule files of the files that a shell command uses, checks the rule files and the report of a review before a commit, compares the shared rules of the project with the plugin, and looks that a review or an audit changes no file.",
   "hooks": {
     "PreToolUse": [
       {

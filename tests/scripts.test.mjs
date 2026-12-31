@@ -699,3 +699,118 @@ test('the fixes that go into a commit are no news', (t) => {
   p.write('a.txt', '4')
   assert.match(p.stop().additionalContext, /- changed: "a\.txt"\n- the commit: /)
 })
+
+const HEADLINES = {
+  english: '**2 problems in `src/cart`: 1 high, 0 medium, 1 low.**',
+  russian: '## 2 проблемы в незакоммиченных изменениях: 1 высокая, 0 средних, 1 низкая.',
+  clean: '**0 problems in the changes: 0 high, 0 medium, 0 low.** Checks pass: `npm test`. Rules read: 4 files.',
+}
+
+/** The commit of a project where a review runs. `texts` are the answers of Claude after the start of the review. */
+function committing(t) {
+  const p = reviewed(t)
+  const file = p.file('../') + `${path.basename(p.root)}.jsonl`
+  t.after(() => rmSync(file, { force: true }))
+  const line = (content, more = {}) => `${JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: { content: [content] }, ...more })}\n`
+  let calls = 0
+  return Object.assign(p, {
+    transcript: file,
+    say: (text, more) => appendFileSync(file, line({ type: 'text', text }, more)),
+    call: (id) => appendFileSync(file, line({ type: 'tool_use', id, name: 'Bash', input: {} })),
+    commits(command = 'git add -A && git commit -m "x"', more = {}) {
+      const id = `call${calls++}`
+      if (existsSync(file)) p.call(id)
+      return p.hook('before-commit', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, transcript_path: file, tool_use_id: id, ...more })
+    },
+  })
+}
+
+test('the first commit of a review without a report is stopped one time', (t) => {
+  const p = committing(t)
+  p.say('Hello.')
+  assert.equal(p.commits(), null)
+  p.called('web-rulekeeper:project-audit-rules')
+  assert.equal(p.commits(), null)
+
+  // A report from before the review is not its report, and the text of a subagent is not one.
+  p.say(HEADLINES.english, { timestamp: new Date(Date.now() - 60_000).toISOString() })
+  p.called('web-rulekeeper:project-review')
+  p.say(HEADLINES.english, { isSidechain: true })
+  p.say('`language-check`: 0 problems in 2 files. **Tests:** 3 passed, 0 failed, 0 skipped.')
+  assert.equal(p.commits(undefined, { agent_id: 'a1' }), null)
+  assert.equal(p.commits('git status'), null)
+  const found = p.commits()
+  assert.ok(isStopped(found))
+  assert.match(found.permissionDecisionReason, /write the report/)
+  assert.equal(p.commits(), null)
+
+  // The next review has its own stop. The stop and the hook of the edits don't change each other.
+  p.typed()
+  p.write('a.txt', '2')
+  assert.ok(isStopped(p.edit()))
+  assert.equal(p.edit(), null)
+  assert.ok(isStopped(p.commits()))
+  assert.equal(p.stop(), null)
+  p.typed()
+  p.write('a.txt', '3')
+  assert.ok(isStopped(p.commits()))
+  assert.match(p.stop().additionalContext, /"a\.txt"/)
+})
+
+test('a commit after the report goes through', (t) => {
+  const p = committing(t)
+  for (const [name, headline] of Object.entries(HEADLINES)) {
+    rmSync(p.transcript, { force: true })
+    p.typed()
+    p.say(`Done.\n\n${headline}\n\n**#1 violation / high**`)
+    assert.equal(p.commits(), null, name)
+  }
+})
+
+test('the hook waits for the text before the call, and lets the commit through when it is not sure', async (t) => {
+  const p = committing(t)
+  // No transcript, and a transcript that never gets the call.
+  p.typed()
+  assert.equal(p.commits(), null)
+  p.typed()
+  p.say('Hello.')
+  assert.equal(p.commits(undefined, { tool_use_id: 'unknown' }), null)
+  p.typed()
+  assert.equal(p.commits(undefined, { transcript_path: p.root }), null)
+
+  // The report arrives after the start of the hook.
+  p.typed()
+  const child = spawn('node', [path.join(PLUGIN, 'hooks/before-commit.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] })
+  let out = ''
+  child.stdout.on('data', (data) => (out += data))
+  child.stdin.end(JSON.stringify({ cwd: p.root, session_id: p.root, tool_input: { command: 'git commit -m x' }, transcript_path: p.transcript, tool_use_id: 'late' }))
+  setTimeout(() => (p.say(HEADLINES.russian), p.call('late')), 600)
+  await new Promise((resolve) => child.on('close', resolve))
+  assert.equal(out, '')
+})
+
+test('the stop of a review sees a real commit, and no text about one', (t) => {
+  const p = committing(t)
+  p.say('Hello.')
+  const stops = (command) => {
+    p.typed()
+    return isStopped(p.commits(command))
+  }
+  for (const command of [
+    'git commit -m x',
+    `git -C "${p.root}" commit -m x`,
+    'npm test; git add . && git commit -qm "it\'s done"',
+    "python3 - <<'EOF'\nprint(\"don't\")\nEOF\ngit commit -m x",
+    "cat <<EOF > a.txt && git commit -m x\nit's\nEOF",
+    "# don't\ngit commit -m x",
+    'git commit -m "$(cat <<\'EOF\'\nAdd it\nEOF\n)"',
+  ]) assert.ok(stops(command), command)
+  for (const command of [
+    'git log --grep commit',
+    'git commit-tree HEAD^{tree} -m x',
+    'echo "first; git commit -m x"',
+    "echo 'a && git commit'",
+    "cat <<'EOF' > plan.md\ngit commit -m x\nEOF",
+    'ls # then; git commit',
+  ]) assert.ok(!stops(command), command)
+})
