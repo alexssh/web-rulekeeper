@@ -34,10 +34,9 @@ Take a part of the plugin away. The scenario must fail:
 ```bash
 node evals/run.mjs hooks --without hooks
 node evals/run.mjs write review --without skills
-node evals/run.mjs review-many-rules --without agents
 ```
 
-A scenario that still passes shows only what Claude does alone. `review-many-rules` is a comparison: count the violations that each variant finds, with the same number of runs. `tests/evals.test.mjs` also checks, without a model, that no scenario passes when Claude does nothing.
+A scenario that still passes shows only what Claude does alone. `tests/evals.test.mjs` also checks, without a model, that no scenario passes when Claude does nothing.
 
 ## Add a scenario
 
@@ -53,7 +52,6 @@ Check the result and not the words of a skill: the texts change.
 
 - The buttons and the prompts of a terminal: the runs are `claude -p`.
 - Why Claude did not ask: the mode `auto` tells it to ask less, so a missing question can come from the mode and not from the plugin.
-- Agents in the background: they run one step at a time here.
 - Installs from the network, a remote, a pull request and CI.
 - Windows, and projects that are large or have real rules.
 

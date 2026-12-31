@@ -24,7 +24,7 @@ Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add th
    node --test tests/*.test.mjs
    ```
 
-3. Run [the evals](evals/README.md) of the changed skills, agents and hooks, and read each failed run. They use the limits of your Claude plan:
+3. Run [the evals](evals/README.md) of the changed skills and hooks, and read each failed run. They use the limits of your Claude plan:
 
    ```bash
    node evals/run.mjs smoke

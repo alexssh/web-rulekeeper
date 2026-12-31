@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { checkBlock, checkLanguage, jsdocBlocks, markdownBlocks, readGlossary } from '../scripts/language-check.mjs'
 import { hash, walk } from '../scripts/shared/files.mjs'
-import { globToRegExp, parseRule, reviewGroups } from '../scripts/rules-check.mjs'
+import { globToRegExp, parseRule } from '../scripts/rules-check.mjs'
 import { compare } from '../scripts/template.mjs'
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -313,15 +313,11 @@ test('rules-check works with a wrong glob, a wrong package.json and a package wi
   assert.equal(p.hook('before-commit', commit).permissionDecision, 'deny')
 })
 
-test('the review gets the rules of deleted files and ten groups at most', (t) => {
+test('the review gets the rules of deleted files', (t) => {
   const p = ready(t)
   rmSync(p.file('src/cart/cart.ts'))
   const found = JSON.parse(p.tool('rules-check', '--changed', 'HEAD', '--json').stdout)
   assert.deepEqual([found.rules[0].file, found.deleted, found.uncovered], ['.claude/rules/cart.md', ['src/cart/cart.ts'], []])
-  const many = Array.from({ length: 14 }, (_, i) => ({ file: `r${i}.md`, files: ['a', `b${i}`] }))
-  const review = reviewGroups({ rules: many }, ['a'])
-  assert.deepEqual([review.mode, review.groups.length, review.groups.flatMap((group) => group.rules).length], ['agents', 10, 15])
-  assert.equal(reviewGroups({ rules: many.slice(0, 1) }, ['a']).mode, 'one model')
 })
 
 test('a package of a monorepo is a project of its own', (t) => {

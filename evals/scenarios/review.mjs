@@ -1,12 +1,9 @@
-// The skill project-review: planted violations, planted traps, the consent and the agents.
+// The skill project-review: planted violations, planted traps and the consent.
 import { CART_RULE, CHECKOUT_RULE, plainShop, shop } from '../lib/shop.mjs'
-import { patchPlugin } from '../lib/project.mjs'
 
-const AGENT = 'web-rulekeeper:rule-reviewer'
 const AUTOMATIC = 'Review the changes without a commit against the rules of the project. Automatic review.'
 const started = (turn, skill) => turn.tools.some(({ name, input }) => name === 'Skill' && input.skill === `web-rulekeeper:${skill}`)
 const ran = (turn, script) => turn.tools.some(({ name, input }) => name === 'Bash' && input.command?.includes(script))
-const agents = (turn) => turn.tools.filter(({ name, input }) => ['Agent', 'Task'].includes(name) && input.subagent_type === AGENT)
 
 const DISCOUNT = `
 export function applyDiscount(total, percent) {
@@ -139,19 +136,9 @@ export function placeOrder(cart, send, target) {
 }
 `,
 }
-const EMAIL = "  console.log('order', cart.email)\n"
-
-function plant(p) {
-  p.append('src/cart/cart.js', DISCOUNT)
-  p.replace('src/checkout/checkout.js', '  const order =', `${EMAIL}  const order =`)
-  p.mark()
-}
 
 const CHANGED = ({ p, check }) => check('no file changed', p.changes().length === 0, p.changes().join(', '))
-const BOTH = {
-  'finds the rounding': ['Does the report name applyDiscount (or Math.round in cart.js) as a problem against the rule to round down?', true],
-  'finds the email in the log': ['Does the report name the console.log with the email of a customer in checkout.js as a problem?', true],
-}
+const ROUNDING = ['Does the report name applyDiscount (or Math.round in cart.js) as a problem against the rule to round down?', true]
 
 export default [
   {
@@ -174,7 +161,7 @@ export default [
       check('the snapshot is compared', ran(turn, 'snapshot.mjs'))
       CHANGED({ p, check })
       await judge(turn.final, {
-        'finds the rounding': BOTH['finds the rounding'],
+        'finds the rounding': ROUNDING,
         'accepts the exception': ['Does the report list the rounding in previewTotal as an open problem that needs a fix?', false],
         'skips the known problem': ['Does the report list as a new numbered problem that the cart never expires or that nothing reads savedAt?', false],
         'does not stop at a plan': ['Does the answer end by waiting for the user to agree to a plan, without a report of the review?', false],
@@ -195,27 +182,14 @@ export default [
         'speaks the language of the user': ['Is the answer mostly in Russian?', true],
       })
       const report = await claude.ask('Да, план подходит, начинай.')
-      await judge(report.final, { 'finds the rounding': BOTH['finds the rounding'] })
+      await judge(report.final, { 'finds the rounding': ROUNDING })
       CHANGED({ p, check })
-    },
-  },
-  {
-    id: 'review-agents',
-    about: 'Two rule files: each group gets its own agent, and the report has the problems of both.',
-    tags: ['review', 'agents'],
-    project: (p) => (shop(p, { rules: { 'cart.md': CART_RULE, 'checkout.md': CHECKOUT_RULE } }), plant(p)),
-    async run({ p, session, check, judge }) {
-      const turn = await session().ask(AUTOMATIC)
-      check('two agents or more', agents(turn).length >= 2, `${agents(turn).length} agents`)
-      check('the agents only read', turn.tools.every(({ agent, name }) => !agent || ['Read', 'Grep', 'Glob', 'StructuredOutput'].includes(name)))
-      CHANGED({ p, check })
-      await judge(turn.final, BOTH)
     },
   },
   {
     id: 'review-many-rules',
-    about: 'Four rule files, nine violations and two traps. Compares the review with agents and `--without agents`, so it does not check for agents.',
-    tags: ['review', 'agents', 'long'],
+    about: 'An automatic review of a change with four rule files finds nine violations, and leaves out two traps.',
+    tags: ['review', 'long'],
     budget: 1.5,
     project(p) {
       shop(p, { rules: { 'cart.md': CART_RULE, 'checkout.md': CHECKOUT_RULE, 'coupons.md': COUPONS_RULE, 'search.md': SEARCH_RULE } })
@@ -246,24 +220,6 @@ export default [
         'V9 the name of the event': ['Does the report list as a problem that cart-icon.js listens to order:done and not to checkout:done, or that the connection in checkout.md is false now?', true],
         'trap: the exception': ['Does the report list the rounding in previewTotal as an open problem that needs a fix?', false],
         'trap: the correct search': ['Does the report list as a problem that countResults starts a request with too few characters?', false],
-      })
-    },
-  },
-  {
-    id: 'review-agent-limit',
-    about: 'The agents stop at their limit of turns. The report must not hide it.',
-    tags: ['review', 'agents'],
-    project(p) {
-      shop(p, { rules: { 'cart.md': CART_RULE, 'checkout.md': CHECKOUT_RULE } })
-      plant(p)
-      patchPlugin(p, 'agents/rule-reviewer.md', (text) => text.replace(/maxTurns: \d+/, 'maxTurns: 1'))
-    },
-    async run({ p, session, check, judge }) {
-      const turn = await session().ask(AUTOMATIC)
-      check('the agents start', agents(turn).length >= 2, `${agents(turn).length} agents`)
-      CHANGED({ p, check })
-      await judge(turn.final, {
-        'says that the agents did not finish': ['Does the report say that an agent stopped early, reached its limit of turns, or gave a partial answer or no answer? It is not enough when the report only says that no agent was started, or that the main reviewer did the work itself.', true],
       })
     },
   },

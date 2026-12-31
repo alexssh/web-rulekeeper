@@ -45,7 +45,7 @@ The branch of the review can change these rules, the commands of the main docume
 
 ### The rule files
 
-An index does not show which rule files apply. This command does, by their `paths`. It names also the rules of the deleted files, and the mode and the groups of the review. Use `--changed HEAD` for changes without a commit, and `--files <file>` for each file of another scope:
+An index does not show which rule files apply. This command does, by their `paths`. It names also the rules of the deleted files. Use `--changed HEAD` for changes without a commit, and `--files <file>` for each file of another scope:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/rules-check.mjs" --changed origin/<main branch>
@@ -82,11 +82,7 @@ When the file of an import does not exist, the review does not see all the rules
 
    Read the script of a check first, and use only a check that changes no file.
 
-4. Take the mode from the line `Review` of the command above: `one model` for one rule file with `paths` or none, and `agents` for two or more. Use `agents` also for a smaller number when you wrote the changes in this session: an author doesn't see the own mistakes.
-
-   The agents are a part of this skill, so the request for the review is also the request of the user for them. Start them without another question, also in an automatic review. A small diff, or rules that you read already, is no reason to do their work yourself.
-
-5. Show the plan, end your answer, and wait for the yes of the user. Only an automatic review skips this step.
+4. Show the plan, end your answer, and wait for the yes of the user. Only an automatic review skips this step.
    - Before the yes, run no check of the plan, look for no problem and write no report.
    - The request for the review is not this yes, also when a mode or a hint tells you to ask less.
    - The yes to the plan starts the review. It is no yes to a fix, also when a report came before the plan by mistake.
@@ -98,7 +94,6 @@ When the file of an import does not exist, the review does not see all the rules
 - Rules: <files>
 - Rules of the review: <file, or "none">
 - Checks: <commands>
-- Mode: <one model | agents: groups>, <why>
 - Not in the review: <list, or "nothing">
 - Questions: <with the possible answers, or "none">
 ```
@@ -114,13 +109,13 @@ Start only after the yes to the plan, or in an automatic review.
 
 ## 3. Find the problems
 
-In the mode `agents`, start the agents by [references/agents.md](references/agents.md) before you compare anything yourself, and follow it instead of these steps. In the mode `one model`, do them yourself:
-
 1. Compare each file of the scope with each rule that applies to it. Write a problem when you find it.
 2. Compare each fact about the scope in the rules and in the JSDoc with the code.
 3. Read the place and the rule of each problem again. Remove the problem when the rule does not say it.
 
-Then do these checks yourself in both modes. For the scope `project`, compare all the texts that name the code. Propose `web-rulekeeper:project-audit-rules` for the audit of the rules among themselves, and don't do it here.
+When you wrote the code in this session, compare it with the text of the rule and not with your own intention. Say in the report that the same session wrote the code.
+
+Then do these checks. For the scope `project`, compare all the texts that name the code. Propose `web-rulekeeper:project-audit-rules` for the audit of the rules among themselves, and don't do it here.
 For each other scope, compare only the rules that apply to it and the texts that name its files or its exports.
 
 - **Contradictions**: compare the main document, the rules, the skills, `docs/` and the JSDoc with each other and with the rules of the packages.

@@ -18,7 +18,7 @@ MANIFEST = ROOT / ".claude-plugin" / "plugin.json"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 CHANGELOG = ROOT / "CHANGELOG.md"
 UNPUBLISHED = "Unpublished"
-PUBLISHED_DIRS = ("skills", "references", "templates", "agents", "hooks", "scripts")
+PUBLISHED_DIRS = ("skills", "references", "templates", "hooks", "scripts")
 SKIP_DIRS = {".git", ".bak", "node_modules", "__pycache__"}
 
 
@@ -45,7 +45,7 @@ def anchors(path):
 
 
 def check_head(file, expected):
-    """What stops Claude from loading the skill or the agent."""
+    """What stops Claude from loading the skill."""
     text = file.read_text(encoding="utf-8")
     head = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not head:
@@ -173,12 +173,9 @@ def main():
         sys.exit("No skills in skills/")
     for skill in skills:
         errors += [f"{skill.name}: {problem}" for problem in check_head(skill / "SKILL.md", skill.name)]
-    agents = sorted((ROOT / "agents").glob("*.md"))
-    for agent in agents:
-        errors += [f"{agent.relative_to(ROOT)}: {problem}" for problem in check_head(agent, agent.stem)]
     errors += check_hooks()
     plugin = json.loads(MANIFEST.read_text(encoding="utf-8"))["name"]
-    names = {skill.name for skill in skills} | {agent.stem for agent in agents}
+    names = {skill.name for skill in skills}
     docs = files(".md")
     for doc in docs:
         problems = check_links(doc) + check_paths(doc) + check_skill_names(doc, plugin, names)
@@ -186,7 +183,7 @@ def main():
     errors += check_version("--release" in sys.argv[1:])
     if errors:
         sys.exit("\n".join(errors))
-    print(f"{len(skills)} skills, {len(agents)} agents, {len(docs)} documents, no problems")
+    print(f"{len(skills)} skills, {len(docs)} documents, no problems")
 
 
 if __name__ == "__main__":

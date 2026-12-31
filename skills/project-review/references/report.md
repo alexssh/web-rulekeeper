@@ -37,10 +37,10 @@ When the project has its own rules for a report, for example in the rules of the
 
 ## Format
 
-Write only this line when there are no problems, no questions and no rejected candidates, each check passes and `Not verified` is empty:
+Write only this line when there are no problems, no questions, each check passes and `Not verified` is empty:
 
 ```md
-**No problems in <scope>.** Checks pass: <commands>. Rules read: <N> files.
+**No problems in <scope>.** Checks pass: <commands>. Rules read: <N> files. <Only when it is true: The same session wrote this code.>
 ```
 
 In each other case write the full report. Sort the problems by severity.
@@ -51,7 +51,7 @@ In each other case write the full report. Sort the problems by severity.
 | Check | Result |
 | ----- | ------ |
 
-Mode: <one model | agents: <groups>>
+<Only when it is true: The same session wrote this code.>
 
 **#1 <type> / <severity>**
 
@@ -73,10 +73,6 @@ Mode: <one model | agents: <groups>>
 **Questions**
 
 - <a question with the possible answers and the consequences of each, or "none">
-
-**Rejected candidates** (only in the mode `agents`)
-
-- `file:line`: <rule>. <reason>
 
 **Rules read**
 

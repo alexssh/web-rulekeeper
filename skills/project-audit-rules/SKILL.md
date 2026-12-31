@@ -92,7 +92,7 @@ Do the rest of the table yourself. A check that needs the code reads only the pl
 
 - Check a name with a search of the whole repository, without `node_modules` and the build.
 - For "the code breaks a rule in most places", count the places that follow the rule and the places that break it, with a search. Report the numbers. The numbers don't show which side is right: ask the user.
-- For more than ten rule files, you can give the check of the facts to the agents `web-rulekeeper:rule-reviewer`, ten at most. Give each one some rule files and the files that their `paths` match. Take only its candidates of the type `false fact`, and check each one yourself. An answer without the lines `Rules read` and `Not checked` is partial: the agent stopped at its limit of turns. Check the rest yourself, or put it in `Not verified`.
+- Check the facts of each rule file yourself, also when there are many. Put each rule file whose facts you did not check in `Not verified`.
 
 ### Check each candidate
 

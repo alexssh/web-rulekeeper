@@ -10,8 +10,7 @@
 //   --model <name>              the model that works, sonnet by default
 //   --judge <name>              the model that grades the texts, sonnet by default
 //   --max-usd <n>               starts no new run above this sum of the list prices, 40 by default
-//   --without <hooks|skills|agents>
-//                               takes a part of the plugin away. A scenario that still passes does not measure this part
+//   --without <hooks|skills>    takes a part of the plugin away. A scenario that still passes does not measure this part
 //   --keep                      keeps the temporary projects
 //
 // The results go into evals/results/<time>: a summary, and the whole transcript of each run.
@@ -125,7 +124,7 @@ async function main() {
   if (!chosen.length) fail('Name a scenario or a tag, or use --all. See --list')
 
   const git = (...args) => spawnSync('git', ['-C', PLUGIN, ...args], { encoding: 'utf8' }).stdout.trim()
-  const parts = ['agents', 'hooks', 'references', 'scripts', 'skills', 'templates']
+  const parts = ['hooks', 'references', 'scripts', 'skills', 'templates']
   const commit = `${git('rev-parse', '--short', 'HEAD')}${git('status', '--short', '--', ...parts) ? ' with changes that are not in a commit' : ''}`
   const folder = path.join(process.env.EVAL_RESULTS ?? path.join(PLUGIN, 'evals/results'), new Date().toISOString().slice(0, 19).replaceAll(':', '-'))
   mkdirSync(folder, { recursive: true })

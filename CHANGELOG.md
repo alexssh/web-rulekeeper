@@ -12,7 +12,7 @@
   - `project-setup`, `project-write-rules` and `project-update-shared` fix problems by one loop, `references/fix-loop.md`: it says when the work is done and when Claude stops and asks. A round that fixed nothing also ends it
   - `project-review` and `project-audit-rules` compare the hash of each file before and after the work, with the new script `snapshot.mjs`. It finds also a second change of a file that was changed before, which `git status` doesn't show. A hook saves the hashes when the skill starts. Another one tells Claude about a change at the end of an answer, when Claude did not compare the files itself
   - `project-audit-rules`: Claude Code blocks the tools for edits until the next message of the user. **Caution: a request to audit and to fix in one message needs a second message for the fix**
-  - The texts of the skills, the references, the agent and the template are shorter. The rules stay the same. In `knowledge.md` and `documents.md`, the rules that this section does not name changed only in form
+  - The texts of the skills, the references and the template are shorter. The rules stay the same. In `knowledge.md` and `documents.md`, the rules that this section does not name changed only in form
   - `knowledge.md`: Claude shows each new or changed rule and gap before the commit. It writes into `gaps.md` without a question, and asks before a change of the glossary. A rule has one or two sentences with its reason, as `language.md` says, and a limit is an item of its own
   - `project-write-rules` and `knowledge.md`: when you ask Claude to describe a feature or to write its rules, it shows the text and waits for your yes. Before, `knowledge.md` let it write at once, and the skill said the opposite. A decision that Claude makes during its own work still goes into the rule file at once, and you see it before the commit
   - `documents.md`: says what to do with a file between 200 and 300 lines
@@ -21,16 +21,15 @@
   - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
   - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:
-  - `project-review`: starts its agents when two or more rule files apply. Before, it did the work alone, because the user did not ask for agents and the skill did not say that they are a part of it
   - `project-review`: writes also the plan in the language of the user. Before, the skill said it only for the report, and the plan was often in English
   - `project-review`: ends its answer after the plan and waits for the yes of the user. Before, a review that the user started by hand often went on without the plan, and a later yes to the plan could start the fixes. An automatic review still asks nothing
-  - `project-review`: when an agent stops at its limit of turns, the files that it did not check go in `Not verified`. Before, they could look checked
   - `project-update-shared`: changes the links to a deleted shared file, also in `workflow.md` and in the rule files. It asks before it deletes a file when the changelog gives a choice for its rules
   - `project-update-shared`: an update from a version before 2.0.0 makes `workflow.md` and `code-style.md` from the old files of the project, because the template has no text for them now
   - `language-check.mjs`: checks nothing in a project without `language.md`, also with `--files`. Before, a review of a list of files used the rules of the plugin there
   - `project-setup`: a project with only `.cursor/rules` or `.github/copilot-instructions.md` counts as an existing one
   - `project-audit-rules`: finds rules with two meanings also in a project without `knowledge.md`
 - Removed:
+  - The agent `rule-reviewer`, which `project-review` and `project-audit-rules` could start. Claude now does each review and audit itself. In a test with four rule files, the review found 9 of 9 violations with agents and without them, in two runs each. With agents it cost about three times as much. This was not measured for a change of dozens of files. When Claude reviews code that it wrote in the same session, the report says so
   - The search for the old name of the plugin in `project-update-shared`. **Caution: when you update from `frontend-rulekeeper`, change the old name in the documents of the project by hand**
   - The scaffold of a new project in `project-setup`: the questions about the stack, the tools and the tests
   - The skills `project-version` and `project-wait-ci`. **Caution: look at `.claude/workflow.md`.** When it names one of them, write the command of the project there, for example `npm version` or `gh pr checks <number> --watch`

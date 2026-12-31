@@ -65,7 +65,6 @@ The skills change files only after you agree to a plan or to a change. One case 
 ## What runs on your computer
 
 - **Scripts**: the skills run the files of the folder `scripts` with Node. They work only with the files of the project and with git.
-- **Agent** `rule-reviewer`: `project-review` starts one for each group of rules, ten at most, when two or more rule files apply or when the same session wrote the changes. `project-audit-rules` can start it to check the facts of more than ten rule files. It can only read files.
 - **Hook before a commit**: acts only on `git commit`, and checks the rule files of the project. It stops a commit that leaves an error in these files, for example a link that opens nothing, a `paths` that matches no file or a missing line of the index, one time for each problem and three times at most in a session. It also reminds Claude of new code that no rule file names. It keeps a small file in the temporary folder of the system, so that it doesn't repeat itself.
 - **Hook before a shell command**: names the rule files that apply to the files of the command, one time for each rule file in a session. Claude Code loads these rules itself only for its file tools and for a simple `cat`. The hook never stops a command. It keeps a small file in the temporary folder too.
 - **Hook at the start of a session**: tells Claude when the plugin has newer shared rules than the project, or older ones. After Claude shortens a long session, it lets the other hook name the rules again.
