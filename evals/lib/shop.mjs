@@ -1,4 +1,4 @@
-// The small shop of the scenarios. Each fact in it that a scenario checks is here, and not in the plugin.
+// The small shop of the scenarios. Each fact in it that a scenario checks is here, and not in the Claude plugin.
 
 const CODE = {
   'package.json': `${JSON.stringify({ name: 'paper-shop', private: true, type: 'module', scripts: { test: 'node --test' } }, null, 2)}\n`,
@@ -117,7 +117,7 @@ export function plainShop(p) {
   p.mark()
 }
 
-/** The shop with the documents of the plugin, and with the rules of the cart. */
+/** The shop with the documents of the Claude plugin, and with the rules of the cart. */
 export function shop(p, { rules = { 'cart.md': CART_RULE } } = {}) {
   for (const [name, text] of Object.entries(CODE)) p.write(name, text)
   p.script('template', 'copy')
@@ -133,7 +133,7 @@ export function shop(p, { rules = { 'cart.md': CART_RULE } } = {}) {
 
 export const index = (p) => p.script('template', 'index')
 
-/** A shop that has its own old documents, and never saw the plugin. */
+/** A shop that has its own old documents, and never saw the Claude plugin. */
 export function oldShop(p) {
   for (const [name, text] of Object.entries(CODE)) p.write(name, text)
   p.write('CLAUDE.md', `# Paper shop

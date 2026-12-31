@@ -9,7 +9,7 @@ After the migration the project has the documents in `.claude`, the tools of the
 
 Read [`setup-and-migration.md`](../../references/setup-and-migration.md) before the first step. Its `<plugin>` is the folder `${CLAUDE_PLUGIN_ROOT}`.
 
-The scripts of the plugin need Node and no other package. Without `node`, do the same work by hand and say it in the report.
+The scripts of the Claude plugin need Node and no other package. Without `node`, do the same work by hand and say it in the report.
 
 Four rules are stronger than every step below:
 

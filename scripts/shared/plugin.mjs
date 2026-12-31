@@ -1,4 +1,4 @@
-// What this plugin is: its folder, its template, its version and the files that it creates in a project.
+// What this Claude plugin is: its folder, its template, its version and the files that it creates in a project.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

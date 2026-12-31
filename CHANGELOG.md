@@ -4,6 +4,7 @@
 
 - Changed:
   - `knowledge.md`, `project-setup` and `project-write-rules` do not name `code-style.md` anymore, because the template has no such file since 4.0.0. A project that has its own file for the style of the code names it in its `CLAUDE.md`. Claude still asks before it changes a rule for the whole project
+  - The texts say `Claude plugin` and not only `plugin`, because a project can be a plugin itself, for example for Figma. In a project this changes `knowledge.md`. The new `workflow.md` of the template says it too, and a project that has the file keeps its text
 
 ### 4.0.0
 

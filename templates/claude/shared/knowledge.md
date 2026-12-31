@@ -31,14 +31,14 @@ Where a fact or a rule goes, and how to keep it true. The language conventions a
 The files of `.claude/shared` belong to the project, so the project can change them.
 
 - Change the file of `.claude/shared` when its rule is wrong for the whole project.
-- Change a file of `.claude/rules` itself when its rule is wrong. An update of the plugin does not touch it.
+- Change a file of `.claude/rules` itself when its rule is wrong. An update of the Claude plugin does not touch it.
 - Write an exception when the rule stays and one case differs. An exception is stronger than each other rule.
 - Ask the user before an exception and before a change of `.claude/shared`, `documentation.md` or another rule for the whole project.
 - Ask the user when an instruction of the user breaks a rule. Name the rule and the consequences of each way, and do not select a way for the user.
 
 ## The workflow
 
-`.claude/workflow.md` belongs to the project, and an update of the plugin does not change it.
+`.claude/workflow.md` belongs to the project, and an update of the Claude plugin does not change it.
 
 - Ask the user when it has no answer for a step, and propose to write the answer there. Do not use a usual practice as the answer.
 - Write each rule of the process there. Do not repeat it in `CLAUDE.md`.

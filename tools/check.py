@@ -91,7 +91,7 @@ def check_skill_names(doc, plugin, names):
 
 
 def check_paths(doc):
-    """The files of the plugin that a text or a command names."""
+    """The files of the Claude plugin that a text or a command names."""
     used = re.findall(r"(?:\$\{CLAUDE_PLUGIN_ROOT\}|<plugin>|<full path>)/([\w./-]+\w)", doc.read_text(encoding="utf-8"))
     return [f"names a missing file: {name}" for name in sorted(set(used)) if not (ROOT / name).exists()]
 
@@ -136,7 +136,7 @@ def check_version(release):
     version = plugin.get("version", "")
     found = []
     if [entry["name"] for entry in entries] != [plugin["name"]]:
-        found.append(f"marketplace.json must have one plugin with the name '{plugin['name']}'")
+        found.append(f"marketplace.json must have one Claude plugin with the name '{plugin['name']}'")
     if any("version" in entry for entry in entries):
         found.append("marketplace.json must not have a version: it belongs in plugin.json")
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
@@ -152,7 +152,7 @@ def check_version(release):
     elif not versions[0][1]:
         found.append(f"CHANGELOG.md has no changes for {version}")
     if UNPUBLISHED not in titles and changed_since_version(version):
-        found.append(f"The plugin changed after {version}. Describe it in CHANGELOG.md under '### {UNPUBLISHED}'")
+        found.append(f"The Claude plugin changed after {version}. Describe it in CHANGELOG.md under '### {UNPUBLISHED}'")
     if release and UNPUBLISHED in titles:
         found.append(f"CHANGELOG.md still has '### {UNPUBLISHED}'. Run tools/bump.py before the push to main")
     return found

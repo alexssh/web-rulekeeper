@@ -8,7 +8,7 @@
 # Environment
 .env
 
-# Removed parts of the plugin, only on this computer
+# Removed parts of the Claude plugin, only on this computer
 .bak/
 
 # Python

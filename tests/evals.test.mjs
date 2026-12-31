@@ -47,7 +47,7 @@ function evals(t, args, env = {}) {
   return { ...run, result: name && JSON.parse(readFileSync(path.join(results, name, 'result.json'), 'utf8')) }
 }
 
-test('each scenario has its own id and a project that fits the plugin', () => {
+test('each scenario has its own id and a project that fits the Claude plugin', () => {
   assert.equal(new Set(scenarios.map(({ id }) => id)).size, scenarios.length)
   for (const scenario of scenarios) {
     const p = createProject()
