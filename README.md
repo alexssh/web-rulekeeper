@@ -61,7 +61,7 @@ The skills change files only after you agree to a plan or to a change. One case 
 - **Permissions**: the plugin adds no permission rules and changes none of yours. It does not stop a push to the main branch, a force push or a commit with a secret. Protect the main branch on the server, and use `permissions` in `.claude/settings.json` when Claude must ask before a command.
 - **The project**: the plugin has no scaffold. It installs only what your instructions or the agreed plan name, and adds a tool, a script or a CI workflow only when you want it.
 - **Workflow**: `.claude/workflow.md` says how your project works: the branches, what Claude can do without a question, the review, the pull request, CI, the merge and the release. The plugin brings no process of its own: `project-setup` takes yours from the project and from your answers. The file belongs to the project: no update of the plugin changes it.
-- **JSDoc**: `.claude/rules/documentation.md` says how to write the JSDoc and the comments. The plugin brings a standard text, and the file belongs to the project too. The plugin has no rules for the style of the code: your own go into `.claude/rules/code-style.md`.
+- **JSDoc**: `.claude/rules/documentation.md` says how to write the JSDoc and the comments. The plugin brings a standard text, and the file belongs to the project too. The plugin has no rules for the style of the code: keep your own in a file of your project, and name it in its `CLAUDE.md`.
 - **Git**: `workflow.md` says when Claude asks before a commit, a push, a pull request, a merge and a publish. When it has no answer for a step, the shared rules tell Claude to ask.
 
 ## What runs on your computer

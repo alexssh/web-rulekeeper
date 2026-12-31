@@ -1,5 +1,10 @@
 # Changelog
 
+### Unpublished
+
+- Changed:
+  - `knowledge.md`, `project-setup` and `project-write-rules` do not name `code-style.md` anymore, because the template has no such file since 4.0.0. A project that has its own file for the style of the code names it in its `CLAUDE.md`. Claude still asks before it changes a rule for the whole project
+
 ### 4.0.0
 
 - Update from 3.0.0. The lines below have the details:

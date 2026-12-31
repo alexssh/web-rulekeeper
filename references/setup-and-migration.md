@@ -160,7 +160,7 @@ Then write the file by the answers, in the place of the `TODO:`:
 - When the documents have another [language](#the-language), translate the file.
 - In a project with code, compare the text with the rules and the code of the project. When they differ, ask the user which one is right, and change the rule itself. Don't write an exception for it.
 
-When the user or the old documents have rules for the code, write them into `.claude/rules/code-style.md`, without what the formatter or the linter checks already. In the other case, don't create the file.
+When the user or the old documents have rules for the code, write them into a rule file without `paths`. Leave out what the formatter or the linter checks already.
 
 ## Versions
 
