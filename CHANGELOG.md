@@ -1,12 +1,12 @@
 # Changelog
 
-### Unpublished
+### 4.0.1
 
 - Changed:
   - `knowledge.md`, `project-setup` and `project-write-rules` do not name `code-style.md` anymore, because the template has no such file since 4.0.0. A project that has its own file for the style of the code names it in its `CLAUDE.md`. Claude still asks before it changes a rule for the whole project
   - The texts say `Claude plugin` and not only `plugin`, because a project can be a plugin itself, for example for Figma. In a project this changes `knowledge.md`. The new `workflow.md` of the template says it too, and a project that has the file keeps its text
   - `project-setup`: the plan ends with the line `Dropped`, so that you see last what gets no new place
-  - `project-review`: a review inside other work, for example before a commit, ends with a short form. It says that this was a light check and what ran, and lists each thing that was found, as fixed or left. The headline with the numbers and the list of what was compared are gone there: in the test runs, Claude wrote `0 problems` above a problem that it had fixed, and named files that it had not opened. A review that you ask for keeps its full report
+  - `project-review`: a review inside other work, for example before a commit, ends with a short form. It says that this was a light check and what ran, and lists each thing that was found, as fixed or left. The headline with the numbers and the list of what was compared are gone there: in the test runs, Claude wrote `0 problems` above a problem that it had fixed, and named files that it had not opened. A review that you ask for keeps its full report. **Caution: `Found nothing` does not mean that there is no problem.** In 5 test runs, `0 problems` above a fixed problem did not come back, but one run missed a duplicate, one left the form out, and one named a comparison that it had not made
 
 ### 4.0.0
 
