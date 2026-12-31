@@ -1,6 +1,6 @@
 // Run: node --test tests/*.test.mjs
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -515,6 +515,39 @@ test('snapshot names each change, also in a file that was changed before', (t) =
   assert.match(changesSince(second).commit, /^\w{40}, now \w{40}$/)
 })
 
+test('snapshot leaves out what a new commit has, and names the rest', (t) => {
+  const p = project(t, { 'a.txt': '1', 'b.txt': '1', 'c.txt': '1', 'd.txt': '1', 'shop/e.txt': '1' })
+  const save = (root = p.root) => {
+    const file = takeSnapshot(root)
+    t.after(() => rmSync(path.dirname(file), { recursive: true, force: true }))
+    return file
+  }
+  const names = (file) => changesSince(file).files.map(({ kind, name }) => `${kind}: ${name}`)
+  // Before the first commit there is no HEAD to compare with.
+  const first = save()
+  p.write('a.txt', '2')
+  p.commit()
+  assert.deepEqual(names(first), [])
+
+  p.write('b.txt', 'work of the user')
+  p.write('draft.txt', '1')
+  const file = save()
+  const part = save(p.file('shop'))
+  p.write('a.txt', '3')
+  p.write('new.txt', '1')
+  p.write('shop/e.txt', '2')
+  rmSync(p.file('c.txt'))
+  p.git('add', 'a.txt', 'new.txt', 'c.txt', 'shop')
+  p.git('commit', '-qm', 'x')
+  assert.deepEqual([names(file), names(part)], [[], []])
+  // A file that changed again after its commit, one that lost its work without a commit, and two that no commit has.
+  p.write('a.txt', '4')
+  p.git('checkout', '-q', '--', 'b.txt')
+  p.write('d.txt', '2')
+  rmSync(p.file('draft.txt'))
+  assert.deepEqual(names(file), ['changed: a.txt', 'changed: b.txt', 'changed: d.txt', 'gone: draft.txt'])
+})
+
 /** A project with the hooks of the review, as Claude Code calls them. */
 function reviewed(t) {
   const p = project(t, { 'a.txt': '1', 'b.txt': '1' })
@@ -566,10 +599,11 @@ test('a change during the review speaks one time at the end, also after a plan',
   assert.match(p.stop().additionalContext, /- and 2 more\n/)
 })
 
-/** A new answer of the model takes longer than the edits of one message. */
-const nextMessage = () => new Promise((resolve) => setTimeout(resolve, 1100))
+const isStopped = (found) => found?.permissionDecision === 'deny'
+/** An edit with its own text. */
+const edit = (text) => ({ tool_input: { file_path: 'b.txt', old_string: '1', new_string: text } })
 
-test('the first edit after the start of a review is stopped one time', async (t) => {
+test('each edit after the start of a review is stopped one time', (t) => {
   const p = reviewed(t)
   assert.equal(p.edit(), null)
 
@@ -577,41 +611,89 @@ test('the first edit after the start of a review is stopped one time', async (t)
   assert.equal(p.stop(), null)
   // An edit of a subagent is not an edit of the review.
   assert.equal(p.edit({ agent_id: 'a1' }), null)
-  const found = p.edit()
+  const found = p.edit(edit('2'))
   assert.deepEqual([found.hookEventName, found.permissionDecision], ['PreToolUse', 'deny'])
-  assert.doesNotMatch(found.permissionDecisionReason, /changed since/)
-  // The other edits of the same message stop too.
-  assert.equal(p.edit().permissionDecision, 'deny')
-  await nextMessage()
-  assert.equal(p.edit(), null)
+  assert.doesNotMatch(found.permissionDecisionReason, /These changed/)
+  // A changed second try is a new edit. The order of the fields makes no other edit.
+  assert.ok(isStopped(p.edit(edit('3'))))
+  assert.ok(isStopped(p.edit({ ...edit('2'), tool_name: 'Write' })))
+  assert.equal(p.edit({ tool_input: { new_string: '3', old_string: '1', file_path: 'b.txt' } }), null)
+  // The review is over.
+  assert.equal(p.edit(edit('4')), null)
+  p.write('b.txt', '4')
   assert.equal(p.stop(), null)
+
+  // The next review knows no edit of the last one.
+  p.called()
+  assert.ok(isStopped(p.edit(edit('3'))))
 })
 
-test('the stopped edit names what changed before it, and the end of the answer does not repeat it', (t) => {
+test('all the edits of one message are stopped, also at the same time and after a delay', async (t) => {
+  const p = reviewed(t)
+  const together = (texts) => Promise.all(texts.map((text) => new Promise((resolve, reject) => {
+    const child = spawn('node', [path.join(PLUGIN, 'hooks/snapshot-compare.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] })
+    let out = ''
+    child.stdout.on('data', (data) => (out += data))
+    child.on('error', reject)
+    child.on('close', () => resolve(out ? JSON.parse(out).hookSpecificOutput : null))
+    child.stdin.end(JSON.stringify({ cwd: p.root, session_id: p.root, hook_event_name: 'PreToolUse', tool_name: 'Edit', ...edit(text) }))
+  })))
+  for (const texts of [['2', '3'], ['2', '3', '4']]) {
+    p.typed()
+    p.write('a.txt', texts.join())
+    const found = await together(texts)
+    assert.deepEqual(found.map(isStopped), texts.map(() => true))
+    // Only one of them names the change.
+    assert.equal(found.filter(({ permissionDecisionReason: reason }) => reason.includes('"a.txt"')).length, 1)
+    assert.deepEqual(await together(texts), texts.map(() => null))
+  }
+
+  p.typed()
+  assert.ok(isStopped(p.edit(edit('2'))))
+  // Longer than the second that an older version waited.
+  await new Promise((resolve) => setTimeout(resolve, 1300))
+  assert.ok(isStopped(p.edit(edit('3'))))
+})
+
+test('after a stopped edit the end of the answer names only a later change', (t) => {
   const p = reviewed(t)
   p.called()
   p.write('a.txt', '2')
-  assert.match(p.edit().permissionDecisionReason, /- changed: "a\.txt"\n/)
+  assert.match(p.edit().permissionDecisionReason, /after the start of the review or the audit, and not before it:\n- changed: "a\.txt"\n/)
+  // Claude obeys and finishes the report.
   assert.equal(p.stop(), null)
+  p.write('b.txt', '2')
+  const { additionalContext: text } = p.stop()
+  assert.match(text, /- changed: "b\.txt"\n/)
+  assert.doesNotMatch(text, /a\.txt/)
+  assert.equal(p.stop(), null)
+
+  // The same file changes again after the message.
+  p.called()
+  p.write('a.txt', '3')
+  assert.match(p.edit().permissionDecisionReason, /"a\.txt"/)
+  p.write('a.txt', '4')
+  assert.match(p.stop().additionalContext, /"a\.txt"/)
 })
 
-test('the fixes and the commit after a clean review are no news', async (t) => {
+test('the fixes that go into a commit are no news', (t) => {
   const p = reviewed(t)
   // The review, the stopped edit, the edit and the commit in one answer.
   p.called()
-  assert.equal(p.edit().permissionDecision, 'deny')
-  await nextMessage()
+  assert.ok(isStopped(p.edit()))
   assert.equal(p.edit(), null)
   p.write('b.txt', '2')
   p.commit()
   assert.equal(p.stop(), null)
 
-  // The code is there before the review, and only the commit comes after it.
+  // The code is there before the review. A shell command fixes it, and the commit has the fix.
   p.write('a.txt', '2')
   p.called()
+  p.write('a.txt', '3')
+  p.write('new.txt', '1')
   p.commit()
   assert.equal(p.stop(), null)
   // The commit didn't end the review: a file that changes after it still counts.
-  p.write('a.txt', '3')
+  p.write('a.txt', '4')
   assert.match(p.stop().additionalContext, /- changed: "a\.txt"\n- the commit: /)
 })

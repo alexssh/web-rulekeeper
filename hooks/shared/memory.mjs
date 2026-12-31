@@ -14,5 +14,5 @@ export function openMemory(name, session, root) {
     if (existsSync(file)) memory = readJson(file)
   } catch {}
   const known = Array.isArray(memory.known) ? memory.known : []
-  return { known, stops: Number(memory.stops) || 0, stoppedAt: Number(memory.stoppedAt) || 0, save: (next) => writeFileSync(file, JSON.stringify(next)) }
+  return { known, stops: Number(memory.stops) || 0, save: (next) => writeFileSync(file, JSON.stringify(next)) }
 }
