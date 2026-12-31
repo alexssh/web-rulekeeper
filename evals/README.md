@@ -10,7 +10,7 @@ Each run is a real use of your Claude plan. The folder `evals` is not a part of 
 node evals/run.mjs --list              # the scenarios and their tags
 node evals/run.mjs smoke               # one short scenario for each part
 node evals/run.mjs review hooks        # by tags or ids
-node evals/run.mjs --all --runs 3      # everything, before a release
+node evals/run.mjs --all --runs 3      # everything, three times
 ```
 
 The other options are at the top of [`run.mjs`](run.mjs). The results go into `evals/results/<time>`, which git ignores: `summary.md`, `result.json`, and the transcript of each run.

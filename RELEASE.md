@@ -1,6 +1,6 @@
 # Release
 
-A push to `main` is a release: projects get the plugin from there. Keep unfinished work in another branch.
+A merge into `main` is a release: projects get the plugin from there. `main` is protected and changes only through a pull request. Keep unfinished work in another branch.
 
 ## Once for each clone
 
@@ -16,6 +16,8 @@ Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add th
 
 ## Release a version
 
+Do the steps 1 to 6 in the branch of the change.
+
 1. Read `### Unpublished`. It names each change since the last version.
 2. Check the plugin:
 
@@ -24,12 +26,14 @@ Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add th
    node --test tests/*.test.mjs
    ```
 
-3. Run [the evals](evals/README.md) of the changed skills and hooks, and read each failed run. They use the limits of your Claude plan:
+3. Run [the evals](evals/README.md) that the change touches, by their ids or tags, and read each transcript. They use the limits of your Claude plan:
 
    ```bash
-   node evals/run.mjs smoke
-   node evals/run.mjs --all --runs 3
+   node evals/run.mjs --list
+   node evals/run.mjs <id or tag> --max-usd 1
    ```
+
+   A pass of all scenarios is `node evals/run.mjs --all`. It is better before a major version, but no step of the release checks it. Write into the pull request which scenarios ran, at which commit, and what failed.
 
    Then try the change in a test project: `claude --plugin-dir <this folder>`.
 4. Set the version:
@@ -42,17 +46,23 @@ Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add th
    - `minor`: a new skill, a new rule or a new ability.
    - `major`: a skill is renamed or removed, or a project must change something by hand.
 
-5. Look at `git diff`, then commit everything with the message `Version <x.y.z>`.
-6. Merge the commit into `main` and push it. The hook stops the push when the version is missing.
-7. Update the plugin in Claude Code, and start a new session:
+5. Look at `git diff`, then commit everything with the message `Version <x.y.z>`. Check the result as for `main`, because the hook does not run for a merge on GitHub:
+
+   ```bash
+   python3 tools/check.py --release
+   ```
+
+6. Push the branch and open a pull request into `main`.
+7. Merge the pull request on GitHub. This publishes the version.
+8. Update the plugin in Claude Code, and start a new session:
 
    ```
    /plugin marketplace update web-rulekeeper
    ```
 
-8. Run `/web-rulekeeper:project-update-shared` in a project that uses the plugin, and look at the result.
+9. Run `/web-rulekeeper:project-update-shared` in a project that uses the plugin, and look at the result.
 
-In the directory, the new version comes from `main` after the push. See [the directory](#the-directory-of-claude).
+In the directory, the new version comes from `main` after the merge. See [the directory](#the-directory-of-claude).
 
 When a release is broken, fix it and release the next version. Don't change a version that is out.
 
@@ -75,9 +85,9 @@ A reviewer can look at the plugin by hand, because it has hooks and scripts.
 
 ### Each next version
 
-- A push to `main` is enough. The directory finds the commit, validates it and scans it. `Check for new commits` starts this at once.
+- The merge into `main` is enough. The directory finds the commit, validates it and scans it. `Check for new commits` starts this at once.
 - Raise the version with each release, or people don't get it.
-- Look at the tab `Versions` after the push. A version that passes goes live by itself when auto-publish is on. In the other case, select `Publish`.
+- Look at the tab `Versions` after the merge. A version that passes goes live by itself when auto-publish is on. In the other case, select `Publish`.
 - The old version stays live while a new one waits or fails.
 - Update `README.md` in the same release when the plugin runs, changes or sends something new. The scan compares the plugin with it.
 
