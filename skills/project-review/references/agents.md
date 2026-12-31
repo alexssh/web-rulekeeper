@@ -28,7 +28,7 @@ Then change them by these rules:
    - Check the candidates of a partial answer as usual.
    - Put in `Not verified` each file and rule that no complete answer covers, and each one from `Not checked`. When you can't see which files a partial answer covers, put the whole group there. No candidate for a file is not a proof that somebody checked it.
 
-When you can't start agents, for example because you are a subagent, do the work of each group yourself, one group after another. Write this in the line `Mode` of the report, and also that you wrote the changes when you did.
+Only when the tool for agents is missing or gives an error, for example because you are a subagent, do the work of each group yourself, one group after another. Write this in the line `Mode` of the report, and also that you wrote the changes when you did.
 
 Then go back to the checks for both modes in the section `Find the problems` of [SKILL.md](../SKILL.md).
 

@@ -84,7 +84,7 @@ When the file of an import does not exist, the review does not see all the rules
 
 4. Take the mode from the line `Review` of the command above: `one model` for one rule file with `paths` or none, and `agents` for two or more. Use `agents` also for a smaller number when you wrote the changes in this session: an author doesn't see the own mistakes.
 
-   The agents are a part of this skill, so the request for the review is also the request of the user for them. Start them without another question, also for a small scope and in an automatic review.
+   The agents are a part of this skill, so the request for the review is also the request of the user for them. Start them without another question, also in an automatic review. A small diff, or rules that you read already, is no reason to do their work yourself.
 
 5. Show the plan, end your answer, and wait for the yes of the user. Only an automatic review skips this step.
    - Before the yes, run no check of the plan, look for no problem and write no report.
@@ -114,7 +114,7 @@ Start only after the yes to the plan, or in an automatic review.
 
 ## 3. Find the problems
 
-In the mode `agents`, follow [references/agents.md](references/agents.md) instead of these steps. In the mode `one model`, do them yourself:
+In the mode `agents`, start the agents by [references/agents.md](references/agents.md) before you compare anything yourself, and follow it instead of these steps. In the mode `one model`, do them yourself:
 
 1. Compare each file of the scope with each rule that applies to it. Write a problem when you find it.
 2. Compare each fact about the scope in the rules and in the JSDoc with the code.
