@@ -44,6 +44,7 @@ export function createProject() {
       p.git('commit', '-qm', message)
     },
     commits: () => Number(p.git('rev-list', '--count', '--all') || 0),
+    files: () => listFiles(folder.project),
     /** Remembers the files. `changes` names what differs since then. */
     mark: () => (before = state()),
     changes() {

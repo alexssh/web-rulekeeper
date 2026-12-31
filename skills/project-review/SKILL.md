@@ -219,15 +219,20 @@ In each other case write the full report. Sort the problems by severity. Before 
 When the review is a step of other work, for example before a commit, the user can miss the text between your calls of tools. So put the result into the last answer of the turn, after the result of the work. This form replaces the full report:
 
 ```md
-**<N> problems in <scope>: <H> high, <M> medium, <L> low.** Checked: <commands>, <N> rule files. <Only when it is true: The same session wrote this code.>
+**<N> problems in <scope>: <H> high, <M> medium, <L> low.** <Only when it is true: The same session wrote this code.>
+
+- **Ran**: <the scripts and the tests that ran in this review>
+- **Compared**: <files> with <rule files>. Opened in this review: <rule files, or "none">. Known from the session: <rule files, or "none">
+- **Not checked**: <a file, a rule or a check that you left out, or "nothing">
 
 **#1 <type> / <severity>**: `file:line`. Rule: <rule> (`file:line`). <Fixed or left>: <what you did, or why not>
 
-<Only when there are some: the questions, and what is not verified>
+<Only when there are some: the questions>
 ```
 
 - Name each problem that the review found, also when it is fixed.
-- Without problems, write only the first line, with the numbers 0.
+- Without problems, write the headline with the numbers 0 and the three lines after it. The headline never stands alone.
+- Write only what you did. A pass of a script compares no file with a rule, and a rule that you know from the session is not an opened one.
 - Do not say that the report is above or that you already showed it.
 
 ## Questions to the user

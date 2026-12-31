@@ -8,7 +8,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
-import { checkResult, rulesKnown } from '../evals/lib/review.mjs'
+import { checkClaims, checkResult, rulesKnown } from '../evals/lib/review.mjs'
 import { checkForm, checkHeadline, checkRuleLine } from '../evals/lib/report.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
@@ -177,6 +177,22 @@ test('the result of a review in the last answer', () => {
   assert.equal(checkResult(result(rows.replace('`a.js:2`. Rule: y (`b.md:1`)', '`a.js`, the whole file. Rule: y (`b.md`)'))), '')
   assert.equal(checkResult(result(`${rows.split('\n')[0]}\n\n**#2 duplicate / low**\n\n- Place: \`a.js:2\`\n- Rule: y (\`b.md:1\`)\n- Left: the plan wants it.\n`)), '')
   for (const text of ['Ревью нашло 10 проблем.', 'Ревью нашло 2 проблемы, скрипты нашли 0 проблем.', 'Ревью прошло, `rules-check` нашёл 0 проблем.', 'Done.', 'The review found one duplicate, and I fixed it.', '`rules-check`: no problems.', rows]) assert.equal(checkResult(text), 'no headline with the numbers', text)
+})
+
+test('the last answer claims no more than the review did', () => {
+  const doc = (name) => ({ file: `.claude/rules/${name}.md`, text: `# ${name}\n\n- Each ${name} has a rule of its own.\n- Never change the ${name} by hand.\n` })
+  const docs = ['cart', 'money', 'index'].map(doc)
+  const bash = (command, result = '') => ({ tool: { name: 'Bash', input: { command }, result, failed: false } })
+  const steps = [bash('cat money.md', docs[1].text), { tool: { name: 'Skill', input: { skill: 'web-rulekeeper:project-review' }, result: '' } }, bash('node rules-check.mjs; npm test; cat cart.md', docs[0].text), bash('git commit -m x')]
+  const claims = (text, turn = steps) => checkClaims({ text, turns: [{ steps: turn }], docs })
+  const good = '- **Ran**: `rules-check`, `npm test`\n- **Compared**: `a.js` with `cart.md` and `money.md`. Opened in this review: `cart.md`. Known from the session: `money.md`\n- **Not checked**: `language-check`, `index.md`\n'
+  assert.equal(claims(good), '')
+  assert.equal(claims('- **Запускал**: `rules-check`, тесты\n- **Сравнил**: `a.js` с `cart.md`. Открыл в этом ревью: `cart.md`. Из сессии знал: `money.md`\n- **Не проверено**: ничего\n'), '')
+  assert.equal(claims(good.replace('review: `cart.md`', 'review: `cart.md`, `money.md`')), 'money.md was not opened in the review')
+  assert.equal(claims(good.replace('`rules-check`,', '`rules-check`, `language-check`,')), 'language-check did not run')
+  assert.equal(claims(good.replace('`npm test`', '`npm test` and 9 rule files')), 'names 9 rule files, and 1 were opened in the review')
+  assert.equal(claims('Ревью нашло 0 проблем: тест проходит, `rules-check` без замечаний.'), 'does not say what was compared; does not say what was not checked')
+  assert.equal(claims(good, []), 'no review before a commit')
 })
 
 test('the clean code of review-clean-change rounds each sum down', async () => {
