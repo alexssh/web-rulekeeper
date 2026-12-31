@@ -99,7 +99,7 @@ Report a problem from the list of the open points or from an exception only when
 
 ## 4. Report
 
-Write the report in the language of the user. When the project has its own rules for a report, follow them.
+Write the report as text in your answer, and never with the tool `ReportFindings`: its list has no place for the numbers and the changes to select. Use the language of the user. When the project has its own rules for a report, follow them.
 
 ### Types
 

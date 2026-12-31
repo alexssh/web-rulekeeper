@@ -150,7 +150,7 @@ For each other scope, compare only the rules that apply to it and the texts that
 
 ## 4. Report
 
-Write each report in the form of this section. When the project has its own rules for a report, for example in the rules of the review, follow them.
+Write the report as text in your answer, and never with the tool `ReportFindings`: its list has no place for the numbers, the quotes and the changes to select. Use the form of this section. When the project has its own rules for a report, for example in the rules of the review, follow them.
 
 ### Types
 
