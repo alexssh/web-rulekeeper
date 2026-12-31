@@ -20,7 +20,7 @@ The user can say how to install or create something: a command, a stack, a list 
 - Before the plan, ask about a step that is unclear, that doesn't fit the project, or that publishes, deploys or deletes something.
 - Check an incomplete command in the official docs or with `--help`. Don't write the flags from memory.
 - Never use a flag that removes files of the folder, for example `--overwrite` or `--force` of a scaffold.
-- When a scaffold needs an empty folder, run it in a new temporary folder outside the repository. Copy its files into the project, the hidden ones too, without `.git` and `node_modules`. When both have the same file, keep the one of the user and ask.
+- When a scaffold needs an empty folder, run it in a new temporary folder outside the repository, for example from `mktemp -d`. After it ends without an error, copy its files into the project, the hidden ones too, without `.git` and `node_modules`. When both have the same file, keep the one of the user and ask.
 - Run the installation before you write the documents: they describe the real scripts and folders.
 - When a step fails, show the error and ask. Don't replace the step with another tool.
 

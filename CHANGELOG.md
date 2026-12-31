@@ -9,6 +9,7 @@
   - `project-setup`: proposes these two lines for a new `workflow.md`
   - `project-review`: each problem of the report refers to exactly one rule. In the test runs, Claude joined violations of different rules into one problem
 - Fixed:
+  - `project-update-shared`: **an update could write old rules into a shared file**, and report them as new. This needed a file that you and the Claude plugin both changed, a merge that failed, and the result of an earlier merge in the same temporary folder. It happened in one test run, and 4.0.1 and earlier versions have the fault. Now each merge has a new folder and names its result only when it is complete, and `record` stops at a file that lost lines of both sides. **Check a project that you updated with a merge:** `template.mjs status` shows such a file only as `you changed it`, as each file with your own text. Ask Claude to compare each of these files in `.claude/shared` with the template of the Claude plugin, and look for a difference that is not yours
   - `project-setup` and `project-update-shared`: a file that they copy from the template can always be changed in the project. When the folder of the Claude plugin was read-only, its copies were read-only too, and the next update stopped at them. An update now also replaces such a file in `.claude/shared`. **Caution: your other files keep their rights.** When a file such as `.claude/workflow.md` is read-only from an earlier setup, run `chmod u+w` on it
 
 ### 4.0.1

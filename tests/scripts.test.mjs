@@ -134,6 +134,107 @@ test('the workflow and the rules for the JSDoc come one time, and then belong to
   assert.equal(existsSync(p.file('.claude/settings.json')), false)
 })
 
+/** The folder and the text of the result that `merge` names. */
+function resultOf({ stdout }) {
+  const file = stdout.match(/^Result: (.+)$/m)[1]
+  return { folder: path.dirname(file), text: readFileSync(file, 'utf8') }
+}
+
+/** A project where both sides changed `knowledge.md`, and a temporary folder of its own for the results. */
+function conflicted(t, own) {
+  const p = ready(t)
+  const shared = '.claude/shared/knowledge.md'
+  const template = p.read(shared)
+  const record = JSON.parse(p.read('.claude/shared/template.json'))
+  const old = template.split('\n').slice(0, -2).join('\n') + '\n'
+  p.write(shared, old)
+  record.files['knowledge.md'] = hash(p.file(shared))
+  p.write('.claude/shared/template.json', JSON.stringify(record))
+  p.commit()
+  p.write(shared, `${own}\n${old}`)
+  p.commit()
+  const tmp = mkdtempSync(path.join(tmpdir(), 'merges '))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  const script = path.join(PLUGIN, 'scripts/template.mjs')
+  const options = (cwd) => ({ cwd, encoding: 'utf8', env: { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp } })
+  return Object.assign(p, {
+    shared, template, old, tmp,
+    merge: (cwd = p.root, ...more) => spawnSync('node', [script, 'merge', 'knowledge.md', ...more], options(cwd)),
+    mergeLater: () => new Promise((resolve) => {
+      const child = spawn('node', [script, 'merge', 'knowledge.md'], options(p.root))
+      let stdout = ''
+      child.stdout.on('data', (data) => (stdout += data))
+      child.on('close', () => resolve({ stdout }))
+    }),
+  })
+}
+
+test('a merge from a wrong folder names no result, also when an old one is there', (t) => {
+  const p = conflicted(t, 'Mine')
+  // The result of another run, as in a run of the evals: Claude took it for the new one.
+  writeFileSync(path.join(p.tmp, 'knowledge.md'), 'Old rules.\n')
+  const wrong = p.merge(p.tmp)
+  assert.equal(wrong.status, 2)
+  assert.match(wrong.stderr, /no \.claude\/shared.*Run the command in the folder of the project, or add --root/)
+  assert.doesNotMatch(wrong.stdout, /Result:/)
+  assert.deepEqual(readdirSync(p.tmp), ['knowledge.md'])
+  // The old option gave the folder a name of its own.
+  const named = p.merge(p.root, '--out', p.tmp)
+  assert.equal(named.status, 2)
+  assert.match(named.stderr, /creates a new folder/)
+  const right = p.merge(p.tmp, '--root', p.root)
+  assert.equal(right.status, 0, right.stderr)
+  assert.equal(resultOf(right).text, `Mine\n${p.template}`)
+  // `take` and `record` write, so they need the project too.
+  for (const args of [['take', 'knowledge.md'], ['record']]) {
+    assert.equal(spawnSync('node', [path.join(PLUGIN, 'scripts/template.mjs'), ...args], { cwd: p.tmp }).status, 2)
+  }
+  assert.equal(existsSync(path.join(p.tmp, '.claude')), false)
+})
+
+test('a merge that fails in the middle leaves no result', (t) => {
+  const p = conflicted(t, 'Mine')
+  // git does not merge a file with this character.
+  p.write(p.shared, `\0${p.read(p.shared)}`)
+  const found = p.merge()
+  assert.equal(found.status, 2)
+  assert.match(found.stderr, /git merge-file failed/)
+  assert.doesNotMatch(found.stdout, /Result:/)
+  assert.deepEqual(readdirSync(p.tmp), [])
+})
+
+test('each merge has a folder of its own, also at the same time', async (t) => {
+  const p = conflicted(t, 'First project')
+  const q = conflicted(t, 'Second project')
+  const found = await Promise.all([p, p, q, q].map((one) => one.mergeLater()))
+  const results = found.map(resultOf)
+  assert.equal(new Set(results.map(({ folder }) => folder)).size, 4)
+  assert.deepEqual(results.map(({ text }) => text.split('\n')[0]), ['First project', 'First project', 'Second project', 'Second project'])
+})
+
+test('record stops at a file that lost lines of both sides', (t) => {
+  const p = conflicted(t, 'Mine')
+  const good = resultOf(p.merge()).text
+  const record = () => p.tool('template', 'record', '--keep', 'knowledge.md')
+  const before = p.read('.claude/shared/template.json')
+  // The text of an older version: a line that the project and the template have is another one there.
+  const line = good.split('\n').find((text) => text.startsWith('- Do not describe how the code works.'))
+  p.write(p.shared, good.replace(line, '- An old rule.'))
+  const stopped = record()
+  assert.equal(stopped.status, 1)
+  assert.match(stopped.stderr, /knowledge\.md: - Do not describe how the code works\./)
+  assert.equal(p.read('.claude/shared/template.json'), before)
+  // An answer of the user can join both texts. The command only names such a line.
+  p.write(p.shared, good.replace('Mine', 'Mine and theirs'))
+  const joined = record()
+  assert.equal(joined.status, 0, joined.stderr)
+  assert.match(joined.stdout, /neither the last commit nor the template has:\n- knowledge\.md: Mine and theirs/)
+  // The user wants the line gone, and commits this first.
+  p.write(p.shared, good.replace(`${line}\n`, ''))
+  p.commit()
+  assert.equal(record().status, 0)
+})
+
 test('status gives each file its case, and merge joins both sides', (t) => {
   const p = ready(t)
   const shared = (name) => `.claude/shared/${name}`
@@ -160,13 +261,11 @@ test('status gives each file its case, and merge joins both sides', (t) => {
     'knowledge.md': 'you deleted it', 'language.md': 'both changed it', 'own.md': 'own', 'refused.md': 'skipped',
   })
 
-  const out = mkdtempSync(path.join(tmpdir(), 'merge '))
-  t.after(() => rmSync(out, { recursive: true, force: true }))
-  const merged = p.tool('template', 'merge', 'language.md', '--out', out)
+  const merged = p.tool('template', 'merge', 'language.md')
+  t.after(() => rmSync(resultOf(merged).folder, { recursive: true, force: true }))
   assert.equal(merged.status, 0, merged.stdout + merged.stderr)
   const template = readFileSync(path.join(PLUGIN, 'templates/claude/shared/language.md'), 'utf8')
-  assert.equal(readFileSync(path.join(out, 'language.md'), 'utf8'), `My first line\n${template}`)
-  assert.equal(p.tool('template', 'merge', 'language.md', '--out', 'inside').status, 2)
+  assert.equal(resultOf(merged).text, `My first line\n${template}`)
 
   assert.match(p.hook('session-start', {}).additionalContext, /project-update-shared/)
   const missing = p.tool('template', 'record')

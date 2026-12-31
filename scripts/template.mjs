@@ -8,16 +8,19 @@
 //   status [--json]             shows for each shared file who changed it. Changes nothing
 //   take <file>... [--overwrite]
 //                               copies these shared files from the template. Writes over a text of the user only with --overwrite
-//   merge <file> --out <folder> merges the changes of both sides into <folder>/<file>. Changes nothing in the project
+//   merge <file>                merges the changes of both sides into a file of a new temporary folder, and names it only when it
+//                               is complete. Changes nothing in the project
 //   record [--skip <file>=<reason>] [--unskip <file>] [--keep <file>]
 //                               writes the record after the shared files of the project have their new text. It stops at each
-//                               file with an open change, unless --keep says that the text of the project is the final one
+//                               file with an open change, unless --keep says that the text of the project is the final one.
+//                               It also stops at a file that lost a line which the last commit and the template both have
 //   index                       fills .claude/rules/index.md: a line for each rule file, from its title and first sentence
 //
 // When the project has a newer template than this Claude plugin, only `status` and `index` work.
 //
 // Exit code: 0 done, 1 a person must decide, 2 the arguments or the files are wrong.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { PLUGIN, PLUGIN_NAME, RECORD, TEMPLATE, pluginVersion } from './shared/plugin.mjs'
 import { copyManaged, hash, isFile, read, readJson, walk, writeManaged } from './shared/files.mjs'
@@ -54,6 +57,11 @@ function stopWhenNewer(root) {
   const record = readRecord(root)
   if (isNewer(record)) fail(`The shared rules of the project are from version ${record.version}, and this Claude plugin has ${pluginVersion()}. Nothing changed. Update the Claude plugin first`, 1)
   return record
+}
+
+/** Stops outside a project: in another folder, a command finds no text or writes into a wrong place. */
+function needShared(root) {
+  if (!existsSync(path.join(root, SHARED))) fail(`${root} has no ${SHARED}. Nothing changed. Run the command in the folder of the project, or add --root <the folder of the project>`)
 }
 
 function writeRecord(root, files, skipped) {
@@ -119,6 +127,7 @@ function copy(root, options) {
 const FREE = new Set(['author changed it', 'added', 'missing', 'you deleted it', 'skipped', 'same', 'equal'])
 
 function take(root, options) {
+  needShared(root)
   stopWhenNewer(root)
   const names = options._.slice(1)
   if (!names.length) fail('Usage: node template.mjs take <file>... [--overwrite]')
@@ -143,17 +152,16 @@ function oldText(root, id) {
 }
 
 function merge(root, options) {
+  needShared(root)
   stopWhenNewer(root)
   const file = options._[1]
-  const out = options.out?.[0]
-  if (!file || !out) fail('Usage: node template.mjs merge <file> --out <folder>')
+  if (!file) fail('Usage: node template.mjs merge <file>')
+  // In a folder with a known name, the result of an earlier merge looks like the new one after an error.
+  if (options.out) fail('merge has no --out: it creates a new folder for each result and names it')
   if (!templateFiles().includes(file)) fail(`The template has no file ${file}`)
   const ours = path.join(root, SHARED, file)
   const theirs = path.join(TEMPLATE, 'shared', file)
   if (!isFile(ours) || !isFile(theirs)) fail(`${file} must exist in ${SHARED} and in the template`)
-  const folder = path.resolve(out)
-  if (!path.relative(root, folder).startsWith('..') && !path.isAbsolute(path.relative(root, folder))) fail('--out must be a folder outside the project')
-  mkdirSync(folder, { recursive: true })
   const id = readRecord(root)?.files[file]
   const old = id ? oldText(root, id) : null
   if (old === null) {
@@ -161,20 +169,41 @@ function merge(root, options) {
     process.exitCode = 1
     return
   }
+  const folder = mkdtempSync(path.join(tmpdir(), 'rulekeeper-merge-'))
   const base = path.join(folder, `${file}.old`)
   const result = path.join(folder, file)
   writeFileSync(base, old)
   writeFileSync(result, read(ours))
   const merged = git(root, 'merge-file', '--diff3', '-L', 'project', '-L', 'old', '-L', 'template', result, base, theirs)
-  if (merged.status === null || merged.status > 127) fail(`git merge-file failed: ${merged.error.trim()}`)
+  if (merged.status === null || merged.status > 127) {
+    rmSync(folder, { recursive: true, force: true })
+    fail(`git merge-file failed, there is no result: ${merged.error.trim()}`)
+  }
   console.log(`Result: ${result}\nOld text: ${base}\nConflicts: ${merged.status}`)
   process.exitCode = merged.status ? 1 : 0
+}
+
+/**
+ * Compares the text of a shared file with its two sources, the last commit of the project and the template.
+ * `lost` has the lines that both sources have and the file doesn't: no merge removes them, but a text of an old version does.
+ * `foreign` has the lines that no source has. Gives null without a commit of the file.
+ */
+function compareSources(root, file) {
+  const committed = git(root, 'show', `HEAD:./${SHARED}/${file}`)
+  if (!committed.ok) return null
+  const lines = (text) => new Set(text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))
+  const [last, template, now] = [committed.out, read(path.join(TEMPLATE, 'shared', file)), read(path.join(root, SHARED, file))].map(lines)
+  return {
+    lost: [...last].filter((line) => template.has(line) && !now.has(line)),
+    foreign: [...now].filter((line) => !last.has(line) && !template.has(line)),
+  }
 }
 
 // Each of these cases has a change that nobody applied. After the record, nobody sees it again.
 const OPEN = new Set(['author changed it', 'both changed it', 'differs', 'name taken', 'removed', 'removed, you changed it'])
 
 function record(root, options) {
+  needShared(root)
   const before = stopWhenNewer(root)
   const skipped = { ...before?.skipped }
   const template = templateFiles()
@@ -202,7 +231,15 @@ function record(root, options) {
   if (waiting.length) {
     fail(`These files have an open change. Take, merge or delete each one. Add --keep <file> when its text in the project is final:\n${waiting.map((item) => `- ${item.file}: ${item.case}`).join('\n')}`, 1)
   }
+  const lines = { lost: [], foreign: [] }
+  for (const file of Object.keys(files)) {
+    for (const [kind, found] of Object.entries(compareSources(root, file) ?? {})) lines[kind].push(...found.map((line) => `- ${file}: ${line}`))
+  }
+  if (lines.lost.length) {
+    fail(`The last commit of the project and the template both have these lines, and the file lost them. It is probably the text of an old version:\n${lines.lost.join('\n')}\nNothing is recorded. Restore the file, and merge it again. When the user wants these lines gone, commit the file first`, 1)
+  }
   writeRecord(root, files, skipped)
+  if (lines.foreign.length) console.log(`Lines that neither the last commit nor the template has:\n${lines.foreign.join('\n')}`)
   console.log(`${RECORD}: ${before?.version ?? 'no record'} -> ${pluginVersion()}, ${Object.keys(files).length} files, ${Object.keys(skipped).length} skipped`)
 }
 
