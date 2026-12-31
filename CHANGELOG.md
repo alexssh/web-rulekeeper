@@ -2,6 +2,11 @@
 
 ### Unpublished
 
+- Changed:
+  - `project-review`: before a commit, Claude only runs the scripts of the Claude plugin and the checks of the project, fixes what they report, and gives their results. The light review is gone: it relied on the scripts, and still said `Found nothing` or named a comparison that it had not made. **Caution: nobody compares the code with the rules before a commit now.** The full review runs when you ask for it, and before a pull request when `workflow.md` says so. This is also true when your `workflow.md` asks for a review before each commit. Change it by hand, no update does it:
+    - in `Commit and push`: `Before each commit, start the skill "web-rulekeeper:project-review" with the task "Check before the commit". It runs only the scripts and the checks of the project.`
+    - in `Review`, in the place of the review before a commit: `Before each pull request, start the skill "web-rulekeeper:project-review" with the task "Automatic review of the branch".`
+  - `project-setup`: proposes these two lines for a new `workflow.md`
 - Fixed:
   - `project-setup` and `project-update-shared`: a file that they copy from the template can always be changed in the project. When the folder of the Claude plugin was read-only, its copies were read-only too, and the next update stopped at them. An update now also replaces such a file in `.claude/shared`. **Caution: your other files keep their rights.** When a file such as `.claude/workflow.md` is read-only from an earlier setup, run `chmod u+w` on it
 

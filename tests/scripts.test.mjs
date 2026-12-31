@@ -655,6 +655,34 @@ const isStopped = (found) => found?.permissionDecision === 'deny'
 /** An edit with its own text. */
 const edit = (text) => ({ tool_input: { file_path: 'b.txt', old_string: '1', new_string: text } })
 
+test('the check before a commit is no review, so the hooks of the review are silent', (t) => {
+  const p = reviewed(t)
+  const command = (text, more = {}) => p.hook('before-commit', { tool_name: 'Bash', tool_input: { command: text }, ...more })
+  p.called('web-rulekeeper:project-review')
+  // Only this script ends the snapshot. A review runs the other ones, and a search only names it.
+  command('node "/p/scripts/rules-check.mjs"; grep -n x commit-check.mjs')
+  command('node "/p/scripts/commit-check.mjs"', { agent_id: 'a1' })
+  assert.ok(isStopped(p.edit()))
+  assert.equal(command('cd . && node "/p/scripts/commit-check.mjs" 2>&1 | tail -20'), null)
+  assert.equal(p.edit(edit('2')), null)
+  p.write('a.txt', '2')
+  assert.equal(p.stop(), null)
+})
+
+test('commit-check runs both scripts, and fails when one of them finds something', (t) => {
+  const p = ready(t)
+  const good = p.tool('commit-check')
+  assert.equal(good.status, 0, good.stdout)
+  assert.match(good.stdout, /== rules-check\n[\s\S]* 0 errors[\s\S]*== language-check\n0 files, 0 problems/)
+  p.write('src/cart/cart.ts', '/** The colour of a cart. */\nexport {}\n')
+  const hint = p.tool('commit-check')
+  assert.deepEqual([hint.status, /1 files, 1 problems/.test(hint.stdout)], [1, true])
+  p.git('checkout', '.')
+  p.write('.claude/rules/cart.md', '# Cart\n\nThe life of a cart: [old](old.md).\n')
+  assert.equal(p.tool('commit-check').status, 1)
+  assert.equal(p.tool('commit-check', '--changed', 'HEAD').status, 2)
+})
+
 test('each edit after the start of a review is stopped one time', (t) => {
   const p = reviewed(t)
   assert.equal(p.edit(), null)

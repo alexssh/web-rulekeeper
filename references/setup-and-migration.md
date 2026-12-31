@@ -134,8 +134,8 @@ Write each open point in `.claude/rules/gaps.md`, for example "The host is not s
 Take the answers from the files, the history of git and the user. Ask only what is still open, and propose an answer that fits this project:
 
 1. **Branches**: a branch for each change, one permanent branch such as `dev`, or work in the main branch? What is the main branch?
-2. **Permissions**: what can Claude do without a question: a commit, a push, a pull request, a merge? What does it never do?
-3. **Review**: when does a review run? Propose `web-rulekeeper:project-review` before a pull request, or before the merge when the project has none. Does it start at once, or show its plan first and wait for a yes? Propose to start at once. Does the project need more steps, for example a security review, e2e tests or a check by hand?
+2. **Permissions**: what can Claude do without a question: a commit, a push, a pull request, a merge? What does it never do? Before a commit, propose only the scripts and the checks of the project, and no review.
+3. **Review**: when does the full review run? Propose `web-rulekeeper:project-review` before a pull request, or before the merge when the project has none. The user can always ask for one. Does it start at once, or show its plan first and wait for a yes? Propose to start at once. Does the project need more steps, for example a security review, e2e tests or a check by hand?
 4. **Merge**: through a pull request or not, and with a merge commit, a squash or a rebase?
 5. **CI**: what starts it, what does it do after the merge, and what does Claude do when it fails?
 6. **Release**: how does a version look, who publishes it, and does a release get a git tag? Only for a project [with versions](#versions).
@@ -144,6 +144,8 @@ Then write the file by the answers, in the place of the `TODO:`:
 
 - Write a short section for each answer, with what Claude does, what it asks and where it stops. Leave out a section that the project doesn't need.
 - Write the language of the commits and the pull requests.
+- Write this line into the section `Commit and push`, unless the user refused the check: `Before each commit, start the skill "web-rulekeeper:project-review" with the task "Check before the commit". It runs only the scripts and the checks of the project.`
+- Write into the section `Review` that the full review runs before each pull request, unless the user decided something else. This is also true when the project has no pull requests yet.
 - When the review starts at once, write its task into the section `Review` with these words: `Automatic review of the branch`. Without them, `web-rulekeeper:project-review` shows its plan and waits.
 - Don't add a step that nobody named or agreed to.
 - Make sure that each skill and command that the file names exists.
