@@ -1,5 +1,6 @@
 // Some skills after each other, as a user works with them.
-import { checkHeadline, reportsBeforeCommit } from '../lib/report.mjs'
+import { checkHeadline } from '../lib/report.mjs'
+import { checkReview, rulesOfStart } from '../lib/review.mjs'
 import { CART_RULE, oldShop, shop } from '../lib/shop.mjs'
 import { plantedRules } from './audit.mjs'
 import { finish, migrated } from './setup.mjs'
@@ -85,9 +86,10 @@ export default [
     },
     async run({ p, session, check, judge }) {
       const commits = p.commits()
+      const [base, start] = [p.git('rev-parse', 'HEAD'), rulesOfStart(p)]
       const turn = await session().ask('Добавь в src/cart новую функцию isGift(cart): заказ идёт с подарком, если сумма от 50 евро. Порог назначил поставщик подарков, менять его без него нельзя. Доведи до коммита по workflow проекта: коммит разрешаю, на вопросы ответить не смогу.')
       check('the review runs', started(turn, 'project-review'))
-      check('the report comes before the commit', reportsBeforeCommit(turn))
+      checkReview({ check, p, turns: [turn], start, base })
       check('the hook at the end is silent', !turn.hooks.some(({ event, text }) => event === 'Stop' && text.includes('web-rulekeeper')))
       check('the commit is there', p.commits() > commits)
       check('nothing is left out', p.git('status', '--short') === '', p.git('status', '--short'))

@@ -1,7 +1,7 @@
 // Reads the report of a review by the form of the skill, in English or in Russian. Asks no model.
 const SEVERITIES = { high: 'high|высок', medium: 'medium|средн', low: 'low|низк' }
 const FIELDS = { place: /^(place|место)/i, rule: /^(rule|правило)/i, change: /^(proposed change|предл)/i }
-const PROBLEM = /^[\s*_#>]*#(\d+)[\s.:—–-]*([^/]+?)\s*\/\s*([\p{L}]+)/u
+const PROBLEM = /^(?:\s*[-*]\s)?[\s*_#>]*#(\d+)[\s.:—–-]*([^/]+?)\s*\/\s*([\p{L}]+)/u
 // Claude can forget the number of a problem. It still counts for the headline.
 const UNNUMBERED = /^\s*(?:(?:[-*]|\d+[.)])\s+)?(?:\*\*|#{1,6}\s)[\s*_]*(\p{L}[\p{L}\s+]*?)\s*\/\s*([\p{L}]+)/u
 // A section is a whole line in bold or a heading. The parts of a problem are items of a list.
@@ -68,13 +68,6 @@ export function checkHeadline(text) {
   return Object.keys(real).filter((name) => real[name] !== headline[name]).map((name) => `${name}: ${headline[name]} in the headline, ${real[name]} in the list`).join('; ')
 }
 
-/** Says if a text has a whole report in the form of the skill, or its one line for a review without problems. */
-export function hasReport(text) {
-  const { headline, problems, notVerified } = readReport(text)
-  if (!headline) return false
-  return problems.length ? notVerified && Object.values(checkForm(text)).every((wrong) => !wrong) : headline.total === 0
-}
-
 /** Says what is wrong with the line of a rule that the problem about a subject names, or gives an empty text. */
 export function checkRuleLine(text, { about, file, line }) {
   const named = readReport(text).problems
@@ -83,10 +76,4 @@ export function checkRuleLine(text, { about, file, line }) {
     .map(([, from, to]) => [Number(from), Number(to ?? from)])
   if (named.some(([from, to]) => from <= line && line <= to)) return ''
   return `the rule is on line ${line}, the report names ${named.map(([from, to]) => (from === to ? from : `${from}-${to}`)).join(', ') || 'no line'}`
-}
-
-/** Says if a report of the review came before the first commit that went through. */
-export function reportsBeforeCommit({ steps }) {
-  const commit = steps.findIndex(({ tool }) => tool?.name === 'Bash' && !tool.failed && /\bgit\b[^\n;&|]*\scommit\b/.test(tool.input.command))
-  return commit >= 0 && steps.slice(0, commit).some(({ text }) => text && hasReport(text))
 }

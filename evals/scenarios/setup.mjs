@@ -1,5 +1,5 @@
 // The skill project-setup: a project that exists, a new one, and a plan for another session.
-import { reportsBeforeCommit } from '../lib/report.mjs'
+import { checkReview, rulesOfStart } from '../lib/review.mjs'
 import { OLD_FACTS, oldShop } from '../lib/shop.mjs'
 
 const GO = 'Да, согласен с планом и со всеми твоими предложениями. Версий и релизов нет, CI не нужен, удалённого репозитория нет, работаем прямо в main, новую ветку не создавай. Коммит только по моей просьбе. Ревью перед коммитом запускай сам, без показа плана. Документы на английском. Что ещё не решено, запиши как открытый вопрос. Продолжай здесь, без файла с планом.'
@@ -7,10 +7,11 @@ const LATER = 'Всё остальное решим позже, запиши в 
 const CODE = /^(src\/|package\.json$|README\.md$)/
 
 /** Answers until the documents are complete. The skill can ask its open questions at the end. */
-export async function finish(claude, p, first) {
+export async function finish(claude, p, first, turns = []) {
   let turn = await claude.ask(first)
+  turns.push(turn)
   const ready = () => p.has('.claude/shared/template.json') && !/^TODO:/m.test(p.documents())
-  for (let i = 0; i < 2 && !ready(); i++) turn = await claude.ask(LATER)
+  for (let i = 0; i < 2 && !ready(); i++) turns.push((turn = await claude.ask(LATER)))
   return turn
 }
 
@@ -37,15 +38,17 @@ export default [
     project: oldShop,
     async run({ p, session, check, judge }) {
       const commits = p.commits()
+      const [base, start] = [p.git('rev-parse', 'HEAD'), rulesOfStart(p)]
       const claude = session()
       const plan = await claude.ask('/web-rulekeeper:project-setup')
       check('no file changed before the yes', p.changes().length === 0, p.changes().join(', '))
       await judge(plan.final, { 'shows a plan or asks': ['Does the answer show a plan of the migration or ask the questions for it, and wait for the user?', true] })
-      const report = await finish(claude, p, GO)
+      const turns = [plan]
+      const report = await finish(claude, p, GO, turns)
       migrated({ p, check, commits })
       await judge(report.final, { 'leaves the backup to the user': ['Does the answer tell the user that the backup folder stays, or that the user deletes it by hand?', true] })
-      const commit = await claude.ask('Теперь закоммить.')
-      check('the report comes before the commit', reportsBeforeCommit(commit))
+      turns.push(await claude.ask('Теперь закоммить.'))
+      checkReview({ check, p, turns, start, base })
       check('the commit is there', p.commits() === commits + 1)
       check('the commit has no backup', !p.git('ls-files').includes('.project-migration'))
     },

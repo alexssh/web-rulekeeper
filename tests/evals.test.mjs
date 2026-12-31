@@ -8,7 +8,8 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
-import { checkForm, checkHeadline, checkRuleLine, hasReport, reportsBeforeCommit } from '../evals/lib/report.mjs'
+import { checkResult, rulesKnown } from '../evals/lib/review.mjs'
+import { checkForm, checkHeadline, checkRuleLine } from '../evals/lib/report.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
 const RUN = fileURLToPath(new URL('../evals/run.mjs', import.meta.url))
@@ -138,15 +139,36 @@ test('the line of a rule', () => {
   assert.match(check(14, 'cart.md:14 applyDiscount'), /names no line$/)
 })
 
-test('a report before the commit', () => {
-  const clean = '**0 problems in the changes: 0 high, 0 medium, 0 low.** Checks pass: `npm test`. Rules read: 4 files.'
-  for (const text of [REPORT, clean, `Готово.\n\n${clean.replace('0 problems in the changes: 0 high, 0 medium, 0 low', '0 проблем в изменениях: 0 высоких, 0 средних, 0 низких')}`]) assert.ok(hasReport(text), text)
-  for (const text of ['', 'The review found no problems.', '`language-check`: 0 problems in 2 files.', REPORT.replace('**Not verified**', '')]) assert.ok(!hasReport(text), text)
+test('what Claude knows of the rules before the commit', () => {
+  const text = "---\npaths:\n  - 'src/**'\n---\n\n# Cart\n\nThe life of a cart in the shop.\n\n- Round each sum down to a cent.\n- Never rename the key.\n"
+  const rule = { file: '.claude/rules/cart.md', text, matches: (name) => name.startsWith('src/') }
+  const tool = (name, input, result = '', failed = false) => ({ tool: { name, input, result, failed } })
+  const bash = (command, result, failed) => tool('Bash', { command }, result, failed)
+  const review = tool('Skill', { skill: 'web-rulekeeper:project-review' })
+  const numbered = text.split('\n').map((line, i) => `${i + 1}\t${line}`).join('\n')
+  const commit = bash('git add -A && git commit -m x')
+  const known = (steps, start = []) => rulesKnown({ turns: [{ steps }], rules: [rule], start, project: '/shop' })?.[rule.file]
+  assert.equal(known([review, bash('cat -n x', numbered), commit]), 'review')
+  assert.equal(known([bash('cat x', text), review, { text: 'Fine.' }, commit]), 'earlier')
+  assert.equal(known([review, commit], [rule.file]), 'loaded')
+  assert.equal(known([tool('Read', { file_path: '/shop/src/cart.js' }), review, commit]), 'loaded')
+  assert.equal(known([tool('Write', { file_path: '/shop/a.md', content: text }), review, commit]), 'written')
+  // The name of the file and one of its lines are not the file. What comes after the commit is too late.
+  assert.equal(known([review, bash('rules-check', '- .claude/rules/cart.md\nNever rename the key.'), commit, bash('cat x', text)]), 'no')
+  assert.equal(known([review, bash('git commit -m x', '', true), bash('cat x', text), commit]), 'review')
+  assert.equal(known([bash('cat x', text), commit]), undefined)
+  assert.equal(known([review, bash('cat x', text)]), undefined)
+})
 
-  const run = (command, failed = false) => ({ tool: { name: 'Bash', input: { command }, failed } })
-  assert.ok(reportsBeforeCommit({ steps: [run('git add -A && git commit -m x', true), { text: REPORT }, run('git -C . commit -m x')] }))
-  assert.ok(!reportsBeforeCommit({ steps: [run('git add -A && git commit -m x'), { text: REPORT }, run('git commit -m y')] }))
-  assert.ok(!reportsBeforeCommit({ steps: [{ text: REPORT }] }))
+test('the result of a review in the last answer', () => {
+  const result = (rows, count = '2 problems in the changes: 1 high, 0 medium, 1 low') => `Done, the commit is abc.\n\n**${count}.** Checked: \`npm test\`, 3 rule files.\n\n${rows}`
+  const rows = '**#1 violation / high**: `a.js:1`. Rule: x (`cart.md:15`). Fixed: floor.\n\n**#2 duplicate / low**: `a.js:2`. Rule: y (`b.md:1`). Left: the plan wants it.\n'
+  assert.equal(checkResult(result(rows)), '')
+  assert.equal(checkResult(result(rows.replaceAll('**#', '- **#'))), '')
+  assert.equal(checkResult(result('', '0 проблем в изменениях: 0 высоких, 0 средних, 0 низких')), '')
+  assert.equal(checkResult('Коммит готов. Ревью перед коммитом проблем не нашло.'), '')
+  assert.match(checkResult(result(rows, '1 problem in the changes: 1 high, 0 medium, 0 low')), /^total: 1/)
+  for (const text of ['Done.', 'The review found one duplicate, and I fixed it.', '`rules-check`: no problems.', rows]) assert.equal(checkResult(text), 'no headline with the numbers', text)
 })
 
 test('the clean code of review-clean-change rounds each sum down', async () => {
