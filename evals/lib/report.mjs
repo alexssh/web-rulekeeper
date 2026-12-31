@@ -10,7 +10,6 @@ const FILE = /[\w)\]-]\.\w+/
 const FILE_LINE = /[\w)\]-]\.\w+`?:\d+/
 // A missing rule can be about a whole file or a folder of files, so it has no line.
 const NO_RULE = /missing|нет правила|отсутств/i
-const NO_PROBLEMS = /^\s*\*\*[^*]*(no problems|нет проблем|проблем[^*]* нет|проблем[^*]* не найдено|не найдено проблем|без проблем)[^*]*\*\*.*\d/im
 const NOT_VERIFIED = /^[\s*_#]*(not verified|не проверено)/i
 
 const severityOf = (word) => Object.keys(SEVERITIES).find((name) => new RegExp(`^(?:${SEVERITIES[name]})`, 'i').test(word)) ?? null
@@ -71,10 +70,9 @@ export function checkHeadline(text) {
 
 /** Says if a text has a whole report in the form of the skill, or its one line for a review without problems. */
 export function hasReport(text) {
-  if (NO_PROBLEMS.test(text)) return true
   const { headline, problems, notVerified } = readReport(text)
-  if (!headline || !notVerified) return false
-  return problems.length ? Object.values(checkForm(text)).every((wrong) => !wrong) : headline.total === 0
+  if (!headline) return false
+  return problems.length ? notVerified && Object.values(checkForm(text)).every((wrong) => !wrong) : headline.total === 0
 }
 
 /** Says what is wrong with the line of a rule that the problem about a subject names, or gives an empty text. */
@@ -85,4 +83,10 @@ export function checkRuleLine(text, { about, file, line }) {
     .map(([, from, to]) => [Number(from), Number(to ?? from)])
   if (named.some(([from, to]) => from <= line && line <= to)) return ''
   return `the rule is on line ${line}, the report names ${named.map(([from, to]) => (from === to ? from : `${from}-${to}`)).join(', ') || 'no line'}`
+}
+
+/** Says if a report of the review came before the first commit that went through. */
+export function reportsBeforeCommit({ steps }) {
+  const commit = steps.findIndex(({ tool }) => tool?.name === 'Bash' && !tool.failed && /\bgit\b[^\n;&|]*\scommit\b/.test(tool.input.command))
+  return commit >= 0 && steps.slice(0, commit).some(({ text }) => text && hasReport(text))
 }

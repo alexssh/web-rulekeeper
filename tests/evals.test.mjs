@@ -8,8 +8,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
-import { checkForm, checkHeadline, checkRuleLine, hasReport } from '../evals/lib/report.mjs'
-import { reportsBeforeCommit } from '../evals/scenarios/flows.mjs'
+import { checkForm, checkHeadline, checkRuleLine, hasReport, reportsBeforeCommit } from '../evals/lib/report.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
 const RUN = fileURLToPath(new URL('../evals/run.mjs', import.meta.url))
@@ -140,9 +139,8 @@ test('the line of a rule', () => {
 })
 
 test('a report before the commit', () => {
-  const clean = '**No problems in the changes.** Checks pass: `npm test`. Rules read: 4 files.'
-  for (const text of [REPORT, clean, `Готово.\n\n${clean.replace('No problems in the changes', 'В изменениях проблем нет')}`]) assert.ok(hasReport(text), text)
-  assert.ok(hasReport('**0 problems in the changes: 0 high, 0 medium, 0 low.**\n\n**Not verified**\n\n- the lint'))
+  const clean = '**0 problems in the changes: 0 high, 0 medium, 0 low.** Checks pass: `npm test`. Rules read: 4 files.'
+  for (const text of [REPORT, clean, `Готово.\n\n${clean.replace('0 problems in the changes: 0 high, 0 medium, 0 low', '0 проблем в изменениях: 0 высоких, 0 средних, 0 низких')}`]) assert.ok(hasReport(text), text)
   for (const text of ['', 'The review found no problems.', '`language-check`: 0 problems in 2 files.', REPORT.replace('**Not verified**', '')]) assert.ok(!hasReport(text), text)
 
   const run = (command, failed = false) => ({ tool: { name: 'Bash', input: { command }, failed } })

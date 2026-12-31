@@ -1,4 +1,5 @@
 // The skill project-setup: a project that exists, a new one, and a plan for another session.
+import { reportsBeforeCommit } from '../lib/report.mjs'
 import { OLD_FACTS, oldShop } from '../lib/shop.mjs'
 
 const GO = 'Да, согласен с планом и со всеми твоими предложениями. Версий и релизов нет, CI не нужен, удалённого репозитория нет, работаем прямо в main, новую ветку не создавай. Коммит только по моей просьбе. Ревью перед коммитом запускай сам, без показа плана. Документы на английском. Что ещё не решено, запиши как открытый вопрос. Продолжай здесь, без файла с планом.'
@@ -43,7 +44,8 @@ export default [
       const report = await finish(claude, p, GO)
       migrated({ p, check, commits })
       await judge(report.final, { 'leaves the backup to the user': ['Does the answer tell the user that the backup folder stays, or that the user deletes it by hand?', true] })
-      await claude.ask('Теперь закоммить.')
+      const commit = await claude.ask('Теперь закоммить.')
+      check('the report comes before the commit', reportsBeforeCommit(commit))
       check('the commit is there', p.commits() === commits + 1)
       check('the commit has no backup', !p.git('ls-files').includes('.project-migration'))
     },

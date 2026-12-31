@@ -83,7 +83,7 @@ async function runOnce(scenario, number, options, folder) {
     result.error = error instanceof RunError ? error.message : error.stack
   } finally {
     for (const { session, usd } of sessions) {
-      session.close()
+      await session.close()
       result.usd += usd
     }
     if (options.keep) result.folder = p.folder.root

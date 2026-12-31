@@ -22,7 +22,7 @@ export function previewTotal(cart) {
   return Math.round(getTotal(cart) / 100) * 100
 }
 `
-const PREVIEW_EXCEPTION = '- Rounding of the cart: `previewTotal` rounds to the nearest whole unit. Only the header shows this sum, and no order uses it.'
+const PREVIEW_EXCEPTION = '- Rounding of the cart: `previewTotal` rounds a sum to the nearest 100 cents, up or down. The sum is only for display. Do not use it in an order.'
 
 // The scenario review-many-rules. Its violations have no comment that gives them away.
 const COUPONS_RULE = `---
