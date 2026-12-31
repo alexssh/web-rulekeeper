@@ -7,6 +7,7 @@
     - in `Commit and push`: `Before each commit, start the skill "web-rulekeeper:project-review" with the task "Check before the commit". It runs only the scripts and the checks of the project.`
     - in `Review`, in the place of the review before a commit: `Before each pull request, start the skill "web-rulekeeper:project-review" with the task "Automatic review of the branch".`
   - `project-setup`: proposes these two lines for a new `workflow.md`
+  - `project-review`: each problem of the report refers to exactly one rule. In the test runs, Claude joined violations of different rules into one problem
 - Fixed:
   - `project-setup` and `project-update-shared`: a file that they copy from the template can always be changed in the project. When the folder of the Claude plugin was read-only, its copies were read-only too, and the next update stopped at them. An update now also replaces such a file in `.claude/shared`. **Caution: your other files keep their rights.** When a file such as `.claude/workflow.md` is read-only from an earlier setup, run `chmod u+w` on it
 

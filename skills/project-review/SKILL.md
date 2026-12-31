@@ -170,10 +170,9 @@ Write each report in the form of this section. When the project has its own rule
 - `medium`: the code breaks a rule, and a user of the product does not notice it. Or a reader gets a wrong rule or a wrong fact.
 - `low`: only the form is wrong, two places have the same fact, or no rule names a decision.
 
-### One problem for one cause
+### One problem for one rule
 
-- Write one problem when one change of the code breaks two or more rules or texts. Name all the rules and places in it.
-- Write two problems when the user can fix one of them without the other.
+Each problem refers to exactly one rule. When one place breaks two rules, write two problems, also when one change fixes both. Only a contradiction names two.
 
 ### Proposed changes
 
