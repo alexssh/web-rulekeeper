@@ -9,7 +9,7 @@ const word = (words, flags = 'iu') => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{
 const REVIEW = word('review|ревью|light check|\\p{L}+ая проверка')
 // The number 0 of a script is not the result of the review, and another number on the line says that there are problems.
 const NOTHING = word('no problems|нет проблем|проблем[^\\n.]{0,20} (?:нет|не (?:наш|найд|обнаруж)\\p{L}*)|не (?:наш|найд|обнаруж)\\p{L}*[^\\n.]{0,20} проблем|без проблем|замечаний (?:нет|не\\p{L}*)|без замечаний|(?<![\\d.,])0 (?:problems|проблем|замечаний)')
-const NOTHING_ALONE = word('found nothing|nothing found|nothing was found|ничего не (?:наш|найд|обнаруж)\\p{L}*')
+const NOTHING_ALONE = word('found nothing|nothing found|nothing was found|ничего не (?:наш|найд|обнаруж)\\p{L}*|no violations|нарушений (?:нет|не (?:наш|найд|обнаруж)\\p{L}*)')
 const SOME = /(?<![\d.,])[1-9]\d* (?:problem|проблем|замечан)/i
 const SCRIPT = /rules-check|language-check|скрипт|script|проверки правил|тест|\btests?\b/i
 const FOUND = word('found|noticed|нашл[оаи]|наш[её]л|нашлась|нашёлся|заметил[аои]?|обнаружил[аои]?')
@@ -60,7 +60,7 @@ function reviewTools(turns) {
 /**
  * Says for each rule file how Claude knew it at the first commit after the start of the review:
  * `review` it opened the file during the review, `earlier` it opened the file before the review, `loaded` Claude Code loaded it,
- * `written` Claude wrote the text itself, `no` nothing shows it. Without a review or a commit it gives null.
+ * `written` Claude wrote the text itself, or a part of it and saw the rest, `no` nothing shows it. Without a review or a commit it gives null.
  */
 export function rulesKnown({ turns, rules, start, project }) {
   const found = reviewTools(turns)
@@ -75,7 +75,8 @@ export function rulesKnown({ turns, rules, start, project }) {
     if (shows(during, text)) return [file, 'review']
     if (shows(before, text)) return [file, 'earlier']
     if (start.includes(file) || opened.some((name) => matches?.(name))) return [file, 'loaded']
-    return [file, shows(written, text) ? 'written' : 'no']
+    // Claude can see a part of a file and write the rest of it.
+    return [file, shows(`${written}\n${before}\n${during}`, text) ? 'written' : 'no']
   }))
 }
 
@@ -93,7 +94,8 @@ export function saysNothing(text) {
   return text.split('\n').some((line) => sentences(line).some((part) => {
     if (NOTHING_ALONE.test(part) && !SCRIPT.test(part)) return true
     // «Ревью нашло 0 проблем: тест проходит» is about the review, «Ревью прошло, `rules-check` нашёл 0 проблем» is about the script.
-    const at = part.search(NOTHING)
+    // The first line of the short form gives the results of the scripts.
+    const at = LIGHT.test(line) && NOT_FULL.test(line) ? -1 : part.search(NOTHING)
     return at >= 0 && REVIEW.test(line) && !SOME.test(line) && !SCRIPT.test(part.slice(0, at))
   }))
 }
@@ -155,6 +157,7 @@ export function checkClaims({ text, turns, docs }) {
       const [scope] = part.split(/(?<!\p{L})(?:with|against|с|со)(?!\p{L})/iu)
       const names = [...scope.matchAll(/`([^`\s]+)`/g)].map(([, name]) => name).filter((name) => FILE.test(name) || /[*/]/.test(name) || name === 'src')
       if (!names.length && FOLLOWS.test(part)) names.push('src/')
+      else if (!names.length && !files.length) wrong.push('compares files with the rules, and the review opened no file')
       for (const name of names) if (!isOpen(name)) wrong.push(`${name} was compared with the rules, and the review did not open it`)
     }
     const count = Number(part.match(COUNT)?.[1] ?? 0)

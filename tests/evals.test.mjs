@@ -153,6 +153,7 @@ test('what Claude knows of the rules before the commit', () => {
   assert.equal(known([review, commit], [rule.file]), 'loaded')
   assert.equal(known([tool('Read', { file_path: '/shop/src/cart.js' }), review, commit]), 'loaded')
   assert.equal(known([tool('Write', { file_path: '/shop/a.md', content: text }), review, commit]), 'written')
+  assert.equal(known([bash('head x', 'The life of a cart in the shop.'), bash('sed', ''), tool('Edit', { file_path: '/shop/a.md', new_string: '- Round each sum down to a cent.' }), review, commit]), 'written')
   // The name of the file and one of its lines are not the file. What comes after the commit is too late.
   assert.equal(known([review, bash('rules-check', '- .claude/rules/cart.md\nNever rename the key.'), commit, bash('cat x', text)]), 'no')
   assert.equal(known([review, bash('git commit -m x', '', true), bash('cat x', text), commit]), 'review')
@@ -198,6 +199,8 @@ test('the short form of a review inside other work', () => {
   assert.equal(form(fixed.replace(', rule `cart.md`', ''), [review, fix]), 'item 1: no rule file')
   assert.equal(form(left, [review, fix]), 'names no fixed problem, and a file changed during the review')
   assert.equal(form('All is fine.'), 'has no result')
+  // The results of the scripts are not the result of the review.
+  assert.equal(form('', [review, commit], '**Light check before the commit, not a full review.** Ran: both scripts. The first two gave 0 problems.'), 'has no result')
   assert.equal(form('**0 problems in x: 0 high, 0 medium, 0 low.**'), 'has the headline of the full report')
   assert.match(form('Found nothing.', [review, commit], 'The review is done.'), /^does not say that it was a light check.*; does not say what ran$/)
 })
@@ -217,6 +220,9 @@ test('the last answer claims no more than the review did', () => {
   assert.equal(claims('**Compared**: `src/*` with the rules.', [review, steps[2], commit]), 'src/* was compared with the rules, and the review did not open it')
   assert.equal(claims('The code follows the rules: single quotes.', [review, steps[2], commit]), 'src/ was compared with the rules, and the review did not open it')
   assert.equal(claims('Compared `src/a.js` with the rules.', [review, bash('git diff HEAD', '+++ b/src/a.js\n+x'), commit]), '')
+  // The answer of a real run, where the review ran only the scripts.
+  assert.equal(claims('Я сверил изменённые файлы с правилами. Нарушений не нашлось.', [review, steps[2], commit]), 'compares files with the rules, and the review opened no file')
+  assert.equal(claims('Я сверил изменённые файлы с правилами. Нарушений не нашлось.'), '')
   // The code compares too.
   assert.equal(claims('`isGift` in `src/cart.js` сравнивает сумму с порогом, as `cart.md` says.'), '')
   assert.equal(claims('Found nothing.', []), 'no review before a commit')
