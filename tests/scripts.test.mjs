@@ -1,7 +1,7 @@
 // Run: node --test tests/*.test.mjs
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -196,6 +196,56 @@ test('status gives each file its case, and merge joins both sides', (t) => {
   p.write(shared('template.json'), JSON.stringify(last))
   assert.deepEqual([cases()['documents.md'], cases()['language.md']], ['same', 'equal'])
   assert.equal(p.hook('name-rules', { tool_input: { command: 'cat .claude/rules/a.md' } }), null)
+})
+
+// The rights do not stop root, and Windows has no such bits.
+const rights = { skip: process.platform === 'win32' || process.getuid?.() === 0 }
+const mode = (file) => statSync(file).mode & 0o777
+
+test('a read-only folder of the Claude plugin gives files that the project can change', rights, (t) => {
+  const plugin = mkdtempSync(path.join(tmpdir(), 'plugin '))
+  t.after(() => rmSync(plugin, { recursive: true, force: true }))
+  for (const part of ['.claude-plugin', 'scripts', 'templates']) cpSync(path.join(PLUGIN, part), path.join(plugin, part), { recursive: true })
+  const template = path.join(plugin, 'templates/claude')
+  for (const file of walk(template)) chmodSync(path.join(template, file), 0o444)
+  chmodSync(path.join(template, 'shared/language.md'), 0o555)
+  const p = project(t)
+  const tool = (...args) => spawnSync('node', [path.join(plugin, 'scripts/template.mjs'), ...args], { cwd: p.root, encoding: 'utf8' })
+  const readOnly = () => walk(p.root, '.claude').filter((file) => !(mode(p.file(file)) & 0o200))
+
+  assert.equal(tool('copy').status, 0)
+  assert.deepEqual(readOnly(), [])
+  // The other rights stay.
+  assert.equal(mode(p.file('.claude/shared/language.md')), 0o755)
+  const taken = tool('take', 'knowledge.md')
+  assert.equal(taken.status, 0, taken.stderr)
+  assert.deepEqual(readOnly(), [])
+})
+
+test('an update replaces a read-only file of an earlier copy, and changes the rights of no other file', rights, (t) => {
+  const p = project(t)
+  p.tool('template', 'copy')
+  const shared = '.claude/shared/knowledge.md'
+  const record = JSON.parse(p.read('.claude/shared/template.json'))
+  p.write(shared, 'Old.\n')
+  record.files['knowledge.md'] = hash(p.file(shared))
+  p.write('.claude/shared/template.json', JSON.stringify(record))
+  p.write('.claude/shared/own.md', 'Own.\n')
+  for (const file of walk(p.root, '.claude')) chmodSync(p.file(file), 0o444)
+
+  // A file with changes of the user stays as it is, with its rights.
+  const open = p.tool('template', 'record')
+  assert.equal(open.status, 1)
+  assert.equal(mode(p.file(shared)), 0o444)
+  for (const args of [['take', 'knowledge.md'], ['record'], ['index']]) {
+    const result = p.tool('template', ...args)
+    assert.equal(result.status, 0, `${args[0]}: ${result.stderr}`)
+  }
+  assert.equal(p.read(shared), readFileSync(path.join(PLUGIN, 'templates/claude/shared/knowledge.md'), 'utf8'))
+  assert.match(p.tool('template', 'status').stdout, /Up to date/)
+  p.tool('template', 'copy')
+  const writable = walk(p.root, '.claude').filter((file) => mode(p.file(file)) & 0o200)
+  assert.deepEqual(writable, ['.claude/rules/index.md', shared, '.claude/shared/template.json'])
 })
 
 test('status shows a new shared file, and a removed one that the project did not change', (t) => {

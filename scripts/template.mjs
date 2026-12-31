@@ -17,10 +17,10 @@
 // When the project has a newer template than this Claude plugin, only `status` and `index` work.
 //
 // Exit code: 0 done, 1 a person must decide, 2 the arguments or the files are wrong.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PLUGIN, PLUGIN_NAME, RECORD, TEMPLATE, pluginVersion } from './shared/plugin.mjs'
-import { hash, isFile, read, readJson, walk } from './shared/files.mjs'
+import { copyManaged, hash, isFile, read, readJson, walk, writeManaged } from './shared/files.mjs'
 import { git, projectRoot } from './shared/git.mjs'
 import { fail, parseArgs, start } from './shared/command-line.mjs'
 import { INDEX, indexLines, parseRule, ruleHeading } from './rules-check.mjs'
@@ -60,7 +60,7 @@ function writeRecord(root, files, skipped) {
   const sorted = (value) => Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
   const record = { plugin: PLUGIN_NAME, version: pluginVersion(), files: sorted(files), skipped: sorted(skipped) }
   mkdirSync(path.join(root, SHARED), { recursive: true })
-  writeFileSync(path.join(root, RECORD), `${JSON.stringify(record, null, 2)}\n`)
+  writeManaged(path.join(root, RECORD), `${JSON.stringify(record, null, 2)}\n`)
 }
 
 /** Gives each shared file one case. The order of the conditions matters. */
@@ -103,7 +103,7 @@ function copy(root, options) {
     if (existsSync(target)) done.kept.push(`.claude/${file}`)
     else {
       mkdirSync(path.dirname(target), { recursive: true })
-      copyFileSync(path.join(TEMPLATE, file), target)
+      copyManaged(path.join(TEMPLATE, file), target)
       done.copied.push(`.claude/${file}`)
     }
   }
@@ -130,7 +130,7 @@ function take(root, options) {
     if (!options.overwrite && own && (!FREE.has(found.case) || found.case === 'skipped')) fail(`${file}: ${found.case}. Nothing changed. Merge it, or use --overwrite when the user drops the text of the project`, 1)
   }
   mkdirSync(path.join(root, SHARED), { recursive: true })
-  for (const file of names) copyFileSync(path.join(TEMPLATE, 'shared', file), path.join(root, SHARED, file))
+  for (const file of names) copyManaged(path.join(TEMPLATE, 'shared', file), path.join(root, SHARED, file))
   console.log(`Taken from the template:\n${names.map((file) => `- ${SHARED}/${file}`).join('\n')}`)
 }
 
@@ -211,7 +211,7 @@ function index(root) {
   if (!isFile(file)) fail(`No ${INDEX}`)
   const names = walk(root, path.posix.dirname(INDEX)).filter((name) => name.endsWith('.md'))
   const { text, changed, bare } = indexLines(read(file), names.map((name) => ({ file: name, ...ruleHeading(parseRule(read(path.join(root, name))).body) })))
-  if (changed.length) writeFileSync(file, text)
+  if (changed.length) writeManaged(file, text)
   console.log(`${INDEX}:\n${changed.map((line) => `- ${line}`).join('\n') || '- no change'}`)
   if (bare.length) fail(`These rule files need a title and a first sentence:\n${bare.map((name) => `- ${name}`).join('\n')}`, 1)
 }

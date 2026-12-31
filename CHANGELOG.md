@@ -1,5 +1,10 @@
 # Changelog
 
+### Unpublished
+
+- Fixed:
+  - `project-setup` and `project-update-shared`: a file that they copy from the template can always be changed in the project. When the folder of the Claude plugin was read-only, its copies were read-only too, and the next update stopped at them. An update now also replaces such a file in `.claude/shared`. **Caution: your other files keep their rights.** When a file such as `.claude/workflow.md` is read-only from an earlier setup, run `chmod u+w` on it
+
 ### 4.0.1
 
 - Changed:
