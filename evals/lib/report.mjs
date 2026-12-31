@@ -100,7 +100,8 @@ export function checkSeparate(text, planted) {
 const plain = (text) => text
   .replace(/^\s*(?:[-*+]|\d+\.|#{1,6}|>)\s+/gm, '')
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-  .replace(/[*_`"'“”„«»‘’]/g, '')
+  // A quote can keep the brackets of a link and leave its address out.
+  .replace(/[*_`"'“”„«»‘’[\]]/g, '')
   .replace(/\s+/g, ' ')
   .trim()
 const words = (text) => text.split(' ').filter((word) => /\p{L}/u.test(word)).length

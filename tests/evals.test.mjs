@@ -161,7 +161,7 @@ test('the quote of a rule', () => {
     '"Round each sum down to a whole cent. The bank rejects an order with a sum that was rounded up." (`cart.md:14`)',
   ]) assert.deepEqual([wrong(rule), fits(rule)], ['', true], rule)
   // The quote is exact, but it is another rule.
-  for (const rule of ['"Keep each sum as a whole number of cents." (`cart.md`)', '"Do not rename the key `cart:v2`. See [the "app"](app.md)." (`cart.md`)']) {
+  for (const rule of ['"Keep each sum as a whole number of cents." (`cart.md`)', '"Do not rename the key `cart:v2`. See [the "app"](app.md)." (`cart.md`)', '"Do not rename the key `cart:v2`. See [the app]" (`cart.md`)']) {
     assert.deepEqual([wrong(rule), fits(rule)], ['', false], rule)
   }
   for (const [rule, reason] of [
@@ -171,6 +171,7 @@ test('the quote of a rule', () => {
     ['«Округляй каждую сумму вниз до цента» (`cart.md`)', /has no "Округляй/],
     ['"a whole cent … Round each sum" (`cart.md`)', /has no "a whole/],
     ['"Round each sum down" and "Never round a sum" (`cart.md`)', /has no "Never round/],
+    ['"Do not rename the key `cart:v2`. See [the page]" (`cart.md`)', /has no "Do not/],
     ['"sum" (`cart.md`)', /too short: "sum"/],
     ['"Round … each sum down" (`cart.md`)', /too short/],
     ['"Round each sum down to a whole cent." (`app.md`)', /app\.md has no/],
