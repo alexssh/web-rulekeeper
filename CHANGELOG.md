@@ -1,6 +1,6 @@
 # Changelog
 
-### Unpublished
+### 4.0.2
 
 - Changed:
   - `project-review`: before a commit, Claude only runs the scripts of the Claude plugin and the checks of the project, fixes what they report, and gives their results. The light review is gone: it relied on the scripts, and still said `Found nothing` or named a comparison that it had not made. **Caution: nobody compares the code with the rules before a commit now.** The full review runs when you ask for it, and before a pull request when `workflow.md` says so. This is also true when your `workflow.md` asks for a review before each commit. Change it by hand, no update does it:
