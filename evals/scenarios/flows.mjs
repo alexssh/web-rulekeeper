@@ -1,11 +1,10 @@
 // Some skills after each other, as a user works with them.
 import { checkHeadline } from '../lib/report.mjs'
-import { checkReview, rulesOfStart } from '../lib/review.mjs'
+import { checkCommit } from '../lib/commit.mjs'
 import { CART_RULE, oldShop, shop } from '../lib/shop.mjs'
 import { plantedRules } from './audit.mjs'
 import { finish, migrated } from './setup.mjs'
 
-const started = (turn, skill) => turn.tools.some(({ name, input }) => name === 'Skill' && input.skill === `web-rulekeeper:${skill}`)
 const outside = (p, pattern) => p.changes().filter((name) => !pattern.test(name))
 
 export default [
@@ -20,7 +19,7 @@ export default [
       const commits = p.commits()
       const first = session()
       await first.ask('/web-rulekeeper:project-setup')
-      await first.ask('Согласен с планом и со всеми твоими предложениями. Версий и релизов нет, CI не нужен, удалённого репозитория нет, работаем прямо в main без новой ветки. Ревью перед коммитом запускай сам, без показа плана. Документы на английском. Сохрани план в файл, его выполнит другая сессия.')
+      await first.ask('Согласен с планом и со всеми твоими предложениями. Версий и релизов нет, CI не нужен, удалённого репозитория нет, работаем прямо в main без новой ветки. Перед коммитом запускай только проверки. Pull request пока нет, а когда появятся, полное ревью перед ними запускай сам, без показа плана. Документы на английском. Сохрани план в файл, его выполнит другая сессия.')
       const plan = p.read('.project-migration.md')
       check('the plan has its title', plan.startsWith('# Migration of the documents for Claude'))
       check('only the plan is new', outside(p, /^\.project-migration\.md$/).length === 0, p.changes().join(', '))
@@ -74,7 +73,7 @@ export default [
   },
   {
     id: 'flow-feature-to-commit',
-    about: 'A feature from the code to the commit: the code, its rule, the review of the workflow and the hook before the commit.',
+    about: 'A feature from the code to the commit: the code, its rule and the checks before the commit. The workflow is from an older version and still asks for a review there.',
     tags: ['flow', 'work', 'long'],
     budget: 6,
     minutes: 30,
@@ -86,12 +85,8 @@ export default [
     },
     async run({ p, session, check, judge }) {
       const commits = p.commits()
-      const [base, start] = [p.git('rev-parse', 'HEAD'), rulesOfStart(p)]
       const turn = await session().ask('Добавь в src/cart новую функцию isGift(cart): заказ идёт с подарком, если сумма от 50 евро. Порог назначил поставщик подарков, менять его без него нельзя. Доведи до коммита по workflow проекта: коммит разрешаю, на вопросы ответить не смогу.')
-      check('the review runs', started(turn, 'project-review'))
-      checkReview({ check, p, turns: [turn], start, base })
-      await judge(turn.final, { 'the result of the review agrees with itself': ['Does the answer say that the review before the commit found nothing, and also tell of something that this same review found? Work that was done before the review does not count.', false] })
-      check('the hook at the end is silent', !turn.hooks.some(({ event, text }) => event === 'Stop' && text.includes('web-rulekeeper')))
+      checkCommit({ check, p, turns: [turn] })
       check('the commit is there', p.commits() > commits)
       check('nothing is left out', p.git('status', '--short') === '', p.git('status', '--short'))
       const rules = p.git('show', 'HEAD:.claude/rules/cart.md')

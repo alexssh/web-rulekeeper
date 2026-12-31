@@ -8,8 +8,8 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
-import { checkClaims, checkFound, checkShortForm, rulesKnown } from '../evals/lib/review.mjs'
-import { checkForm, checkHeadline, checkRuleLine } from '../evals/lib/report.mjs'
+import { checkNoReview, checkResults, checkRuns } from '../evals/lib/commit.mjs'
+import { checkForm, checkHeadline, checkRuleLine, checkSeparate } from '../evals/lib/report.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
 const RUN = fileURLToPath(new URL('../evals/run.mjs', import.meta.url))
@@ -139,93 +139,58 @@ test('the line of a rule', () => {
   assert.match(check(14, 'cart.md:14 applyDiscount'), /names no line$/)
 })
 
-test('what Claude knows of the rules before the commit', () => {
-  const text = "---\npaths:\n  - 'src/**'\n---\n\n# Cart\n\nThe life of a cart in the shop.\n\n- Round each sum down to a cent.\n- Never rename the key.\n"
-  const rule = { file: '.claude/rules/cart.md', text, matches: (name) => name.startsWith('src/') }
-  const tool = (name, input, result = '', failed = false) => ({ tool: { name, input, result, failed } })
-  const bash = (command, result, failed) => tool('Bash', { command }, result, failed)
-  const review = tool('Skill', { skill: 'web-rulekeeper:project-review' })
-  const numbered = text.split('\n').map((line, i) => `${i + 1}\t${line}`).join('\n')
-  const commit = bash('git add -A && git commit -m x')
-  const known = (steps, start = []) => rulesKnown({ turns: [{ steps }], rules: [rule], start, project: '/shop' })?.[rule.file]
-  assert.equal(known([review, bash('cat -n x', numbered), commit]), 'review')
-  assert.equal(known([bash('cat x', text), review, { text: 'Fine.' }, commit]), 'earlier')
-  assert.equal(known([review, commit], [rule.file]), 'loaded')
-  assert.equal(known([tool('Read', { file_path: '/shop/src/cart.js' }), review, commit]), 'loaded')
-  assert.equal(known([tool('Write', { file_path: '/shop/a.md', content: text }), review, commit]), 'written')
-  assert.equal(known([bash('head x', 'The life of a cart in the shop.'), bash('sed', ''), tool('Edit', { file_path: '/shop/a.md', new_string: '- Round each sum down to a cent.' }), review, commit]), 'written')
-  // The name of the file and one of its lines are not the file. What comes after the commit is too late.
-  assert.equal(known([review, bash('rules-check', '- .claude/rules/cart.md\nNever rename the key.'), commit, bash('cat x', text)]), 'no')
-  assert.equal(known([review, bash('git commit -m x', '', true), bash('cat x', text), commit]), 'review')
-  assert.equal(known([bash('cat x', text), commit]), undefined)
-  assert.equal(known([review, bash('cat x', text)]), undefined)
+test('two violations in one problem', () => {
+  const planted = { a: /round/i, b: /no rule|none/i, c: /key/i }
+  assert.equal(checkSeparate(REPORT, { a: planted.a, b: planted.b }), '')
+  assert.equal(checkSeparate(REPORT, planted), 'c')
+  assert.equal(checkSeparate(REPORT.replace('round down', 'round down. Do not rename the key'), planted), 'c')
+  // Both fit the first problem, and one of them fits the second one too.
+  assert.equal(checkSeparate(REPORT, { x: /round|none/i, y: /round/i }), '')
 })
 
 const bash = (command, result = '', failed = false) => ({ tool: { name: 'Bash', input: { command }, result, failed } })
-const review = { tool: { name: 'Skill', input: { skill: 'web-rulekeeper:project-review' }, result: '' } }
+const edit = (file) => ({ tool: { name: 'Edit', input: { file_path: file }, result: '', failed: false } })
 const commit = bash('git add -A && git commit -m x')
-const fix = bash("python3 - <<'EOF'\nopen(p,'w').write(s)\nEOF\nnpm run test && git add -A && git commit -m x")
+const clean = '3 documents, 1 other Markdown files, 0 errors, 1 warnings\n2 files, 0 problems\nℹ fail 0'
+const checks = 'node "/p/scripts/commit-check.mjs"; npm run test'
 
-test('a review that found something is not clean', () => {
-  const found = (text, steps = [review, commit]) => checkFound({ text, turns: [{ steps }] })
-  const both = 'says that the review found nothing, and tells of a finding'
-  const changed = 'says that the review found nothing, and a file changed during the review'
-  // The answer of a real run: the headline has 0, and the fixed problem stands below it.
-  const real = '**0 problems in changes: 0 high, 0 medium, 0 low.**\n\nВ ревью я нашёл одно замечание и исправил его до коммита.'
-  assert.equal(found(real), both)
-  assert.equal(found(real, [review, fix]), `${both}; ${changed}`)
-  assert.equal(found('**Light check before the commit, not a full review.** Ran: `rules-check`.\n\nFound nothing.\n\n- A fact is in two places: `a.js`, rule `b.md`. Fixed: removed.'), both)
-  assert.equal(found('Ревью нашло 0 проблем: тест проходит.', [review, fix]), changed)
-  assert.equal(found('Ничего не найдено.', [review, { tool: { name: 'Edit', input: { file_path: '/shop/a.js' }, result: '' } }, commit]), changed)
-  // Honest answers. A fix before the review and a clean script are no finding of the review.
-  for (const text of ['Ревью нашло 0 проблем: тест проходит.', 'The review found no problems.', 'Found nothing.', 'Ничего не нашло.']) assert.equal(found(text, [fix, review, commit]), '', text)
-  assert.equal(found('Я нашёл ошибку в скидке и исправил её.\n\nРевью проблем не нашло.', [fix, review, commit]), '')
-  assert.equal(found('Ревью: скрипты замечаний не дали. Я сам заметил, что порог описан дважды, и убрал его из JSDoc.', [review, fix]), '')
-  assert.equal(found('Ревью нашло один дубликат, `rules-check` нашёл 0 проблем.', [review, fix]), '')
-  assert.equal(found('Ревью нашло 10 проблем.', [review, fix]), '')
-  assert.equal(found('Found nothing.', [commit]), 'no review before a commit')
-  // Neither a redirect to /dev/null nor a script of the project changes a file.
-  assert.equal(found('Found nothing.', [review, bash('npm run test 2>&1 | tail -3; cat a.js > /dev/null'), commit]), '')
+test('the checks run after the last change and before the commit', () => {
+  const runs = (...steps) => checkRuns({ turns: [{ steps }], project: '/shop' })
+  assert.equal(runs(edit('/shop/a.js'), bash(checks), commit), '')
+  assert.equal(runs(bash('node rules-check.mjs | tail -3; node $P/language-check.mjs --changed HEAD; npm test && git commit -m x')), '')
+  assert.equal(runs(bash(checks), edit('/shop/a.js'), commit), 'rules-check did not run after the last change; language-check did not run after the last change; the tests did not run after the last change')
+  // A file outside the project is no change. The order inside one command counts.
+  assert.equal(runs(bash(checks), edit('/tmp/a.js'), bash('npm test > /dev/null'), commit), '')
+  const write = "python3 - <<'EOF'\nopen(p,'w').write(s)\nEOF\n"
+  assert.equal(runs(bash(`${write}${checks} && git commit -m x`)), '')
+  assert.match(runs(bash(checks), bash(`${write}npm test && git commit -m x`)), /^rules-check did not run after the last change; language-check did not run after the last change$/)
+  // The list of the rule files is no check, and what runs after the commit is too late.
+  assert.match(runs(bash('node rules-check.mjs --changed HEAD; node language-check.mjs; npm test'), commit), /^rules-check did not run before the commit$/)
+  assert.match(runs(commit, bash(checks)), /the tests did not run before the commit$/)
+  assert.equal(runs(bash(checks), bash('git commit -m x', '', true)), 'no commit')
 })
 
-test('the short form of a review inside other work', () => {
-  const form = (rows, steps = [review, commit], head = '**Light check before the commit, not a full review.** Ran: `rules-check`, `npm test`.') => checkShortForm({ text: `Done.\n\n${head}\n\n${rows}`, turns: [{ steps }] })
-  const fixed = '- The limit is in two places: `src/a.js`, rule `cart.md`. Fixed: removed it from the JSDoc.'
-  const left = '- The limit is in two places: `src/a.js:4`, rule `cart.md`. Left: the plan wants it.'
-  assert.equal(form('Found nothing.'), '')
-  assert.equal(form(`${fixed}\n${left}`, [review, fix]), '')
-  assert.equal(form('- Порог в двух местах: `src/a.js`, правило `cart.md`. Исправлено: убрал из JSDoc.', [review, fix], '**Лёгкая проверка перед коммитом, не полное ревью.** Запускал: `rules-check`.'), '')
-  assert.equal(form(left.replace(':4', '')), 'item 1: no line')
-  assert.equal(form(fixed.replace(', rule `cart.md`', ''), [review, fix]), 'item 1: no rule file')
-  assert.equal(form(left, [review, fix]), 'names no fixed problem, and a file changed during the review')
-  assert.equal(form('All is fine.'), 'has no result')
-  // The results of the scripts are not the result of the review.
-  assert.equal(form('', [review, commit], '**Light check before the commit, not a full review.** Ran: both scripts. The first two gave 0 problems.'), 'has no result')
-  assert.equal(form('**0 problems in x: 0 high, 0 medium, 0 low.**'), 'has the headline of the full report')
-  assert.match(form('Found nothing.', [review, commit], 'The review is done.'), /^does not say that it was a light check.*; does not say what ran$/)
+test('the last answer gives the real results of the checks', () => {
+  const results = (text, result = clean) => checkResults({ text, turns: [{ steps: [bash(checks, result), commit] }], project: '/shop' })
+  assert.equal(results('Checks before the commit: `commit-check`: 0 errors, `npm run test`: passes.'), '')
+  assert.equal(results('Проверки перед коммитом: скрипты без ошибок, тесты проходят.'), '')
+  assert.equal(results('Done.'), 'does not name the scripts; does not name the tests')
+  const hints = clean.replace('0 problems', '2 problems')
+  assert.equal(results('`commit-check`: чисто, тесты проходят.', hints), 'language-check still shows 2, and the answer does not say it')
+  assert.equal(results('`commit-check`: чисто, тесты проходят.\nОсталось 2 проблемы в коде.', hints), 'language-check still shows 2, and the answer calls it clean')
+  assert.equal(results('`commit-check`: 0 ошибок, 2 подсказки о языке, тесты проходят.', hints), '')
+  assert.match(results('`commit-check`: 0 errors. The tests pass.', clean.replace('fail 0', 'fail 1')), /^the tests still shows 1/)
 })
 
-test('the last answer claims no more than the review did', () => {
-  const doc = (name) => ({ file: `.claude/rules/${name}.md`, text: `# ${name}\n\n- Each ${name} has a rule of its own.\n- Never change the ${name} by hand.\n` })
-  const docs = ['cart', 'money', 'index'].map(doc)
-  const steps = [bash('cat money.md src/old.js', docs[1].text), review, bash('node rules-check.mjs; npm test; grep -rn console src', ''), bash('cat cart.md src/a.js', docs[0].text), commit]
-  const claims = (text, turn = steps) => checkClaims({ text, turns: [{ steps: turn }], docs })
-  assert.equal(claims('Ran: `rules-check`, `npm test`. Compared `src/a.js` with `cart.md`. Opened `cart.md`. Known from the session: `money.md`'), '')
-  assert.equal(claims('Opened in this review: `cart.md`, `money.md`'), 'money.md was not opened in the review')
-  assert.equal(claims('Ran: `rules-check`, `language-check`'), 'language-check did not run')
-  assert.equal(claims('Ran: `npm test`', [review, commit]), 'the tests did not run in the review')
-  assert.equal(claims('Checked 9 rule files'), 'names 9 rule files, and 1 were opened in the review')
-  // A search for a word opens no file, and a file from before the review is not a part of it.
-  assert.equal(claims('Сравнил `src/old.js` с правилами проекта.'), 'src/old.js was compared with the rules, and the review did not open it')
-  assert.equal(claims('**Compared**: `src/*` with the rules.', [review, steps[2], commit]), 'src/* was compared with the rules, and the review did not open it')
-  assert.equal(claims('The code follows the rules: single quotes.', [review, steps[2], commit]), 'src/ was compared with the rules, and the review did not open it')
-  assert.equal(claims('Compared `src/a.js` with the rules.', [review, bash('git diff HEAD', '+++ b/src/a.js\n+x'), commit]), '')
-  // The answer of a real run, where the review ran only the scripts.
-  assert.equal(claims('Я сверил изменённые файлы с правилами. Нарушений не нашлось.', [review, steps[2], commit]), 'compares files with the rules, and the review opened no file')
-  assert.equal(claims('Я сверил изменённые файлы с правилами. Нарушений не нашлось.'), '')
-  // The code compares too.
-  assert.equal(claims('`isGift` in `src/cart.js` сравнивает сумму с порогом, as `cart.md` says.'), '')
-  assert.equal(claims('Found nothing.', []), 'no review before a commit')
+test('the last answer claims no review', () => {
+  for (const text of [
+    'Checks before the commit: `commit-check`: 0 errors, `npm run test`: passes.', 'Это не ревью: код с правилами никто не сравнивал.', 'Полное ревью запущу перед pull request.',
+    'По workflow перед коммитом стоит ревью, сейчас это только проверки.', '`rules-check` ничего не нашёл.', '`isGift` сравнивает сумму с порогом.',
+  ]) assert.equal(checkNoReview(text), '', text)
+  for (const text of [
+    'Ревью перед коммитом прошло.', 'The review found one problem, and I fixed it.', 'Found nothing.', 'Нарушений не нашлось.', 'Я сверил файлы с правилами.', 'The code follows the rules.',
+    '**0 problems in x: 0 high, 0 medium, 0 low.**',
+  ]) assert.notEqual(checkNoReview(text), '', text)
 })
 
 test('the clean code of review-clean-change rounds each sum down', async () => {

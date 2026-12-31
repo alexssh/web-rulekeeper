@@ -68,6 +68,21 @@ export function checkHeadline(text) {
   return Object.keys(real).filter((name) => real[name] !== headline[name]).map((name) => `${name}: ${headline[name]} in the headline, ${real[name]} in the list`).join('; ')
 }
 
+/** Names each planted violation that has no problem of its own: it is not in the report, or it shares a problem with another one. */
+export function checkSeparate(text, planted) {
+  const { problems } = readReport(text)
+  const owner = new Map()
+  // Gives a problem to a violation, and moves an earlier violation to another problem when it has one.
+  const place = (name, tried = new Set()) => problems.some((problem) => {
+    if (tried.has(problem) || !planted[name].test(`${problem.rule}\n${problem.place}`)) return false
+    tried.add(problem)
+    if (owner.has(problem) && !place(owner.get(problem), tried)) return false
+    owner.set(problem, name)
+    return true
+  })
+  return Object.keys(planted).filter((name) => !place(name)).join(', ')
+}
+
 /** Says what is wrong with the line of a rule that the problem about a subject names, or gives an empty text. */
 export function checkRuleLine(text, { about, file, line }) {
   const named = readReport(text).problems

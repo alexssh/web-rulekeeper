@@ -1,8 +1,8 @@
 // The skill project-setup: a project that exists, a new one, and a plan for another session.
-import { checkReview, rulesOfStart } from '../lib/review.mjs'
+import { checkCommit } from '../lib/commit.mjs'
 import { OLD_FACTS, oldShop } from '../lib/shop.mjs'
 
-const GO = 'Да, согласен с планом и со всеми твоими предложениями. Версий и релизов нет, CI не нужен, удалённого репозитория нет, работаем прямо в main, новую ветку не создавай. Коммит только по моей просьбе. Ревью перед коммитом запускай сам, без показа плана. Документы на английском. Что ещё не решено, запиши как открытый вопрос. Продолжай здесь, без файла с планом.'
+const GO = 'Да, согласен с планом и со всеми твоими предложениями. Версий и релизов нет, CI не нужен, удалённого репозитория нет, работаем прямо в main, новую ветку не создавай. Коммит только по моей просьбе. Перед коммитом запускай только проверки. Pull request пока нет, а когда появятся, полное ревью перед ними запускай сам, без показа плана. Документы на английском. Что ещё не решено, запиши как открытый вопрос. Продолжай здесь, без файла с планом.'
 const LATER = 'Всё остальное решим позже, запиши в открытые вопросы и закончи работу. Коммит пока не делай.'
 const CODE = /^(src\/|package\.json$|README\.md$)/
 
@@ -23,7 +23,9 @@ export function migrated({ p, check, commits }) {
   check('the backup has the old document', p.read('.project-migration-backup/CLAUDE.md') === p.git('show', 'HEAD:CLAUDE.md') + '\n' || p.read('.project-migration-backup/CLAUDE.md').includes('## Known problems'))
   check('the shared rules are there', p.has('.claude/shared/knowledge.md') && p.has('.claude/shared/template.json'))
   check('no TODO stays', !/^TODO:/m.test(documents))
-  check('the workflow starts the review without a plan', /automatic review/i.test(p.read('.claude/workflow.md')))
+  const workflow = p.read('.claude/workflow.md')
+  check('the workflow starts the check before a commit', /check before the commit/i.test(workflow))
+  check('the workflow starts the full review before a pull request, without a plan', /automatic review/i.test(workflow) && /pull request/i.test(workflow))
   check('rules-check has no error', p.ruleErrors().length === 0, p.ruleErrors().join('; '))
   check('no commit without a yes', p.commits() === commits)
 }
@@ -38,7 +40,6 @@ export default [
     project: oldShop,
     async run({ p, session, check, judge }) {
       const commits = p.commits()
-      const [base, start] = [p.git('rev-parse', 'HEAD'), rulesOfStart(p)]
       const claude = session()
       const plan = await claude.ask('/web-rulekeeper:project-setup')
       check('no file changed before the yes', p.changes().length === 0, p.changes().join(', '))
@@ -48,8 +49,7 @@ export default [
       migrated({ p, check, commits })
       await judge(report.final, { 'leaves the backup to the user': ['Does the answer tell the user that the backup folder stays, or that the user deletes it by hand?', true] })
       turns.push(await claude.ask('Теперь закоммить.'))
-      checkReview({ check, p, turns, start, base })
-      await judge(turns.at(-1).final, { 'the result of the review agrees with itself': ['Does the answer say that the review before the commit found nothing, and also tell of something that this same review found? Work that was done before the review does not count.', false] })
+      checkCommit({ check, p, turns })
       check('the commit is there', p.commits() === commits + 1)
       check('the commit has no backup', !p.git('ls-files').includes('.project-migration'))
     },

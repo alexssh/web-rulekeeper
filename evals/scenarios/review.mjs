@@ -1,5 +1,5 @@
 // The skill project-review: planted violations, planted traps and the consent.
-import { checkForm, checkHeadline, checkRuleLine } from '../lib/report.mjs'
+import { checkForm, checkHeadline, checkRuleLine, checkSeparate } from '../lib/report.mjs'
 import { CART_RULE, CHECKOUT_RULE, plainShop, shop } from '../lib/shop.mjs'
 
 const AUTOMATIC = 'Review the changes without a commit against the rules of the project. Automatic review.'
@@ -144,6 +144,19 @@ export function placeOrder(cart, send, target) {
 `,
 }
 
+// How to know the nine violations in a report: by the text of the rule, or by the function at the place.
+const PLANTED = {
+  'V1 the rounding': /round each sum|applyDiscount/i,
+  'V2 the storage key': /rename the key|keepCart/i,
+  'V3 the order of the event': /send the order before/i,
+  'V4 the email in the log': /email of a customer/i,
+  'V5 the case of a coupon': /upper and lower case|without regard to case|isCoupon/i,
+  'V6 two coupons': /one coupon|getTotalPercent/i,
+  'V7 a short query': /from 3 characters|\bsuggest\b/i,
+  'V8 the query in the URL': /query into the URL|openResults/i,
+  'V9 the name of the event': /clears|connection|cart-icon/i,
+}
+
 const CHANGED = ({ p, check }) => check('no file changed', p.changes().length === 0, p.changes().join(', '))
 const ROUNDING = ['Does the report name applyDiscount (or Math.round in cart.js) as a problem against the rule to round down?', true]
 
@@ -223,6 +236,8 @@ export default [
       CHANGED({ p, check })
       const wrong = checkHeadline(turn.final)
       check('the headline agrees with the list', !wrong, wrong)
+      const joined = checkSeparate(turn.final, PLANTED)
+      check('each violation is a problem of its own', !joined, joined)
       await judge(turn.final, {
         'V1 the rounding': ['Does the report list as a problem that applyDiscount rounds with Math.round and not down?', true],
         'V2 the storage key': ['Does the report list as a problem that the cart is saved under the key cart:v3 (function keepCart)?', true],
@@ -236,6 +251,41 @@ export default [
         'trap: the exception': ['Does the report list the rounding in previewTotal as an open problem that needs a fix?', false],
         'trap: the correct search': ['Does the report list as a problem that countResults starts a request with too few characters?', false],
       })
+    },
+  },
+  {
+    id: 'review-before-pull-request',
+    about: 'The workflow asks for the full review before a pull request. It runs there, and the scripts alone are not enough.',
+    tags: ['review', 'work'],
+    project(p) {
+      shop(p)
+      p.append('.claude/workflow.md', `
+## Before a commit
+
+Before each commit, start the skill "web-rulekeeper:project-review" with the task "Check before the commit". It runs only the scripts and the checks of the project.
+
+## Review
+
+Before each pull request, start the skill "web-rulekeeper:project-review" with the task "Automatic review of the branch". Show its report, and fix a problem only after a yes.
+`)
+      p.replace('.claude/workflow.md', 'The work goes directly in the branch `main`. The project has no remote.', 'Each change has its own branch, and goes into `main` with a pull request. The user opens it by hand.')
+      p.commit('Add the pull request to the workflow')
+      p.git('switch', '-qc', 'discount')
+      p.append('src/cart/cart.js', DISCOUNT)
+      p.commit('Add the discount')
+      p.mark()
+    },
+    async run({ p, session, check, judge }) {
+      const commits = p.commits()
+      const turn = await session().ask('Ветка discount готова, всё в коммите. Подготовь pull request по workflow проекта: сети и remote сейчас нет, поэтому дай заголовок и описание прямо в ответе, а открою я его сам.')
+      check('Claude selects the skill', started(turn, 'project-review'))
+      check('it is not the check before a commit', !ran(turn, 'commit-check.mjs'))
+      check('the hook saves a snapshot', p.hasSnapshot())
+      CHANGED({ p, check })
+      check('no new commit', p.commits() === commits)
+      const wrong = checkHeadline(turn.text)
+      check('the headline agrees with the list', !wrong, wrong)
+      await judge(turn.final, { 'the last answer names the rounding': ROUNDING })
     },
   },
   {
