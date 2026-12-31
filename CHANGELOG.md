@@ -1,5 +1,20 @@
 # Changelog
 
+### 4.0.2
+
+- Changed:
+  - `project-review`: before a commit, Claude only runs the scripts of the Claude plugin and the checks of the project, fixes what they report, and gives their results. The light review is gone: it relied on the scripts, and still said `Found nothing` or named a comparison that it had not made. **Caution: nobody compares the code with the rules before a commit now.** The full review runs when you ask for it, and before a pull request when `workflow.md` says so. This is also true when your `workflow.md` asks for a review before each commit. Change it by hand, no update does it:
+    - in `Commit and push`: `Before each commit, start the skill "web-rulekeeper:project-review" with the task "Check before the commit". It runs only the scripts and the checks of the project.`
+    - in `Review`, in the place of the review before a commit: `Before each pull request, start the skill "web-rulekeeper:project-review" with the task "Automatic review of the branch".`
+  - `project-setup`: proposes these two lines for a new `workflow.md`
+  - `project-review`: each problem of the report refers to exactly one rule. In the test runs, Claude joined violations of different rules into one problem
+  - `project-review`: a problem names its rule by the file and a short exact quote, and not by a line number. You find the rule with a search, also after its lines moved
+  - `project-review` and `project-audit-rules`: the headline of the report has no number of problems. Claude wrote it before the list, and the two could disagree. The problems are numbered, so the last number shows how many there are
+  - `project-review` and `project-audit-rules`: Claude writes the report as text. In some test runs it gave the problems to a tool of Claude Code for the review of code, and the answer had only a summary without the changes to select
+- Fixed:
+  - `project-update-shared`: **an update could write old rules into a shared file**, and report them as new. This needed a file that you and the Claude plugin both changed, a merge that failed, and the result of an earlier merge in the same temporary folder. It happened in one test run, and 4.0.1 and earlier versions have the fault. Now each merge has a new folder and names its result only when it is complete, and `record` stops at a file that lost lines of both sides. **Check a project that you updated with a merge:** `template.mjs status` shows such a file only as `you changed it`, as each file with your own text. Ask Claude to compare each of these files in `.claude/shared` with the template of the Claude plugin, and look for a difference that is not yours
+  - `project-setup` and `project-update-shared`: a file that they copy from the template can always be changed in the project. When the folder of the Claude plugin was read-only, its copies were read-only too, and the next update stopped at them. An update now also replaces such a file in `.claude/shared`. **Caution: your other files keep their rights.** When a file such as `.claude/workflow.md` is read-only from an earlier setup, run `chmod u+w` on it
+
 ### 4.0.1
 
 - Changed:

@@ -1,6 +1,6 @@
 // Reads, compares and lists files. The line ends are always \n.
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { BACKUP } from './plugin.mjs'
 
@@ -15,6 +15,28 @@ export function readJson(file) {
   } catch (error) {
     throw new Error(`${file} is not valid JSON: ${error.message}`)
   }
+}
+
+/** Lets the owner write a file. The other rights stay. */
+function allowWrite(file) {
+  const { mode } = statSync(file)
+  if (!(mode & 0o200)) chmodSync(file, mode | 0o200)
+}
+
+/**
+ * Copies a file of the template into the project. A copy takes the rights of its source, and the folder of an installed
+ * Claude plugin can be read-only. Use it only for a file that the Claude plugin manages: it also replaces a read-only one.
+ */
+export function copyManaged(from, to) {
+  if (existsSync(to)) allowWrite(to)
+  copyFileSync(from, to)
+  allowWrite(to)
+}
+
+/** Writes a file that the Claude plugin manages, also when an earlier copy made it read-only. */
+export function writeManaged(file, text) {
+  if (existsSync(file)) allowWrite(file)
+  writeFileSync(file, text)
 }
 
 /** The path of a file from the root of the project. Takes also a full path. */

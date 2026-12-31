@@ -71,13 +71,13 @@ The changelog can say that a removed shared file is now a file of the project, f
 
 ## 2. Merge a file that both changed
 
-Use a new temporary folder outside the project. The command doesn't change the project:
+Run the command in the folder of the project. It doesn't change the project:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" merge <file> --out "<temp>"
+node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" merge <file>
 ```
 
-It finds the old text of the template in git, joins the changes of both sides, and says how many conflicts the result has. When it finds no old text, go on [without the old text](#without-the-old-text).
+It finds the old text of the template in git, joins the changes of both sides in a new temporary folder, and prints the line `Result:` with the file and the number of conflicts. Use only this file. Without the line, there is no result: fix the error and run the command again. When it finds no old text, go on [without the old text](#without-the-old-text).
 
 ### With the old text
 
@@ -133,7 +133,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" take <file> <file>
 node "${CLAUDE_PLUGIN_ROOT}/scripts/template.mjs" record
 ```
 
-The command stops and names each file with an open change or with the marks of a conflict. Finish this file. Don't add `--keep` only to get past the command: nobody sees the change again after the record.
+The command stops and names each file with an open change or with the marks of a conflict. Finish this file. It also stops at a file that lost lines of both sides, and names the lines that no side has: each of these must come from an answer of the user. Don't add `--keep` only to get past the command: nobody sees the change again after the record.
 
 Don't format `.claude/shared`: a formatted file gets another hash. Format only the other files that you changed, with the formatter of the project when it has one.
 

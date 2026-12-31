@@ -3,16 +3,21 @@
 // - An error in a rule file, such as a broken link, stops the commit, one time for each problem and three times at most in a session. The next try
 //   goes through, so the agent can't get into a loop when the user wants the commit as it is.
 // - New code that no rule file names gives a reminder, one time in a session. It never stops the commit.
+//
+// It also ends the snapshot of the review when `commit-check` runs.
 import { changedFiles, checkRules, globToRegExp, rulesFor } from '../scripts/rules-check.mjs'
 import { gitCommands } from './shared/git-command.mjs'
 import { openMemory } from './shared/memory.mjs'
 import { answer, ownProject, run } from './shared/run-hook.mjs'
 
 const MAX_STOPS = 3
+const CHECK = /\bnode\b[^\n;&|]*\bcommit-check\.mjs\b/
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|s?css|less|html)$/
 const TEST = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec|stories)\./
 
-run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
+run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '', agent_id: agent }) => {
+  // The check before a commit starts by the skill of the review, but it is no review and can fix files. So its snapshot ends here.
+  if (!agent && CHECK.test(command)) openMemory('snapshot', session, '').save({ known: [] })
   const [commit] = gitCommands(command, 'commit', cwd)
   if (!commit) return
   const root = ownProject(commit.folder)

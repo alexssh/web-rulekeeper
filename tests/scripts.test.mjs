@@ -1,7 +1,7 @@
 // Run: node --test tests/*.test.mjs
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -134,6 +134,107 @@ test('the workflow and the rules for the JSDoc come one time, and then belong to
   assert.equal(existsSync(p.file('.claude/settings.json')), false)
 })
 
+/** The folder and the text of the result that `merge` names. */
+function resultOf({ stdout }) {
+  const file = stdout.match(/^Result: (.+)$/m)[1]
+  return { folder: path.dirname(file), text: readFileSync(file, 'utf8') }
+}
+
+/** A project where both sides changed `knowledge.md`, and a temporary folder of its own for the results. */
+function conflicted(t, own) {
+  const p = ready(t)
+  const shared = '.claude/shared/knowledge.md'
+  const template = p.read(shared)
+  const record = JSON.parse(p.read('.claude/shared/template.json'))
+  const old = template.split('\n').slice(0, -2).join('\n') + '\n'
+  p.write(shared, old)
+  record.files['knowledge.md'] = hash(p.file(shared))
+  p.write('.claude/shared/template.json', JSON.stringify(record))
+  p.commit()
+  p.write(shared, `${own}\n${old}`)
+  p.commit()
+  const tmp = mkdtempSync(path.join(tmpdir(), 'merges '))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  const script = path.join(PLUGIN, 'scripts/template.mjs')
+  const options = (cwd) => ({ cwd, encoding: 'utf8', env: { ...process.env, TMPDIR: tmp, TEMP: tmp, TMP: tmp } })
+  return Object.assign(p, {
+    shared, template, old, tmp,
+    merge: (cwd = p.root, ...more) => spawnSync('node', [script, 'merge', 'knowledge.md', ...more], options(cwd)),
+    mergeLater: () => new Promise((resolve) => {
+      const child = spawn('node', [script, 'merge', 'knowledge.md'], options(p.root))
+      let stdout = ''
+      child.stdout.on('data', (data) => (stdout += data))
+      child.on('close', () => resolve({ stdout }))
+    }),
+  })
+}
+
+test('a merge from a wrong folder names no result, also when an old one is there', (t) => {
+  const p = conflicted(t, 'Mine')
+  // The result of another run, as in a run of the evals: Claude took it for the new one.
+  writeFileSync(path.join(p.tmp, 'knowledge.md'), 'Old rules.\n')
+  const wrong = p.merge(p.tmp)
+  assert.equal(wrong.status, 2)
+  assert.match(wrong.stderr, /no \.claude\/shared.*Run the command in the folder of the project, or add --root/)
+  assert.doesNotMatch(wrong.stdout, /Result:/)
+  assert.deepEqual(readdirSync(p.tmp), ['knowledge.md'])
+  // The old option gave the folder a name of its own.
+  const named = p.merge(p.root, '--out', p.tmp)
+  assert.equal(named.status, 2)
+  assert.match(named.stderr, /creates a new folder/)
+  const right = p.merge(p.tmp, '--root', p.root)
+  assert.equal(right.status, 0, right.stderr)
+  assert.equal(resultOf(right).text, `Mine\n${p.template}`)
+  // `take` and `record` write, so they need the project too.
+  for (const args of [['take', 'knowledge.md'], ['record']]) {
+    assert.equal(spawnSync('node', [path.join(PLUGIN, 'scripts/template.mjs'), ...args], { cwd: p.tmp }).status, 2)
+  }
+  assert.equal(existsSync(path.join(p.tmp, '.claude')), false)
+})
+
+test('a merge that fails in the middle leaves no result', (t) => {
+  const p = conflicted(t, 'Mine')
+  // git does not merge a file with this character.
+  p.write(p.shared, `\0${p.read(p.shared)}`)
+  const found = p.merge()
+  assert.equal(found.status, 2)
+  assert.match(found.stderr, /git merge-file failed/)
+  assert.doesNotMatch(found.stdout, /Result:/)
+  assert.deepEqual(readdirSync(p.tmp), [])
+})
+
+test('each merge has a folder of its own, also at the same time', async (t) => {
+  const p = conflicted(t, 'First project')
+  const q = conflicted(t, 'Second project')
+  const found = await Promise.all([p, p, q, q].map((one) => one.mergeLater()))
+  const results = found.map(resultOf)
+  assert.equal(new Set(results.map(({ folder }) => folder)).size, 4)
+  assert.deepEqual(results.map(({ text }) => text.split('\n')[0]), ['First project', 'First project', 'Second project', 'Second project'])
+})
+
+test('record stops at a file that lost lines of both sides', (t) => {
+  const p = conflicted(t, 'Mine')
+  const good = resultOf(p.merge()).text
+  const record = () => p.tool('template', 'record', '--keep', 'knowledge.md')
+  const before = p.read('.claude/shared/template.json')
+  // The text of an older version: a line that the project and the template have is another one there.
+  const line = good.split('\n').find((text) => text.startsWith('- Do not describe how the code works.'))
+  p.write(p.shared, good.replace(line, '- An old rule.'))
+  const stopped = record()
+  assert.equal(stopped.status, 1)
+  assert.match(stopped.stderr, /knowledge\.md: - Do not describe how the code works\./)
+  assert.equal(p.read('.claude/shared/template.json'), before)
+  // An answer of the user can join both texts. The command only names such a line.
+  p.write(p.shared, good.replace('Mine', 'Mine and theirs'))
+  const joined = record()
+  assert.equal(joined.status, 0, joined.stderr)
+  assert.match(joined.stdout, /neither the last commit nor the template has:\n- knowledge\.md: Mine and theirs/)
+  // The user wants the line gone, and commits this first.
+  p.write(p.shared, good.replace(`${line}\n`, ''))
+  p.commit()
+  assert.equal(record().status, 0)
+})
+
 test('status gives each file its case, and merge joins both sides', (t) => {
   const p = ready(t)
   const shared = (name) => `.claude/shared/${name}`
@@ -160,13 +261,11 @@ test('status gives each file its case, and merge joins both sides', (t) => {
     'knowledge.md': 'you deleted it', 'language.md': 'both changed it', 'own.md': 'own', 'refused.md': 'skipped',
   })
 
-  const out = mkdtempSync(path.join(tmpdir(), 'merge '))
-  t.after(() => rmSync(out, { recursive: true, force: true }))
-  const merged = p.tool('template', 'merge', 'language.md', '--out', out)
+  const merged = p.tool('template', 'merge', 'language.md')
+  t.after(() => rmSync(resultOf(merged).folder, { recursive: true, force: true }))
   assert.equal(merged.status, 0, merged.stdout + merged.stderr)
   const template = readFileSync(path.join(PLUGIN, 'templates/claude/shared/language.md'), 'utf8')
-  assert.equal(readFileSync(path.join(out, 'language.md'), 'utf8'), `My first line\n${template}`)
-  assert.equal(p.tool('template', 'merge', 'language.md', '--out', 'inside').status, 2)
+  assert.equal(resultOf(merged).text, `My first line\n${template}`)
 
   assert.match(p.hook('session-start', {}).additionalContext, /project-update-shared/)
   const missing = p.tool('template', 'record')
@@ -196,6 +295,56 @@ test('status gives each file its case, and merge joins both sides', (t) => {
   p.write(shared('template.json'), JSON.stringify(last))
   assert.deepEqual([cases()['documents.md'], cases()['language.md']], ['same', 'equal'])
   assert.equal(p.hook('name-rules', { tool_input: { command: 'cat .claude/rules/a.md' } }), null)
+})
+
+// The rights do not stop root, and Windows has no such bits.
+const rights = { skip: process.platform === 'win32' || process.getuid?.() === 0 }
+const mode = (file) => statSync(file).mode & 0o777
+
+test('a read-only folder of the Claude plugin gives files that the project can change', rights, (t) => {
+  const plugin = mkdtempSync(path.join(tmpdir(), 'plugin '))
+  t.after(() => rmSync(plugin, { recursive: true, force: true }))
+  for (const part of ['.claude-plugin', 'scripts', 'templates']) cpSync(path.join(PLUGIN, part), path.join(plugin, part), { recursive: true })
+  const template = path.join(plugin, 'templates/claude')
+  for (const file of walk(template)) chmodSync(path.join(template, file), 0o444)
+  chmodSync(path.join(template, 'shared/language.md'), 0o555)
+  const p = project(t)
+  const tool = (...args) => spawnSync('node', [path.join(plugin, 'scripts/template.mjs'), ...args], { cwd: p.root, encoding: 'utf8' })
+  const readOnly = () => walk(p.root, '.claude').filter((file) => !(mode(p.file(file)) & 0o200))
+
+  assert.equal(tool('copy').status, 0)
+  assert.deepEqual(readOnly(), [])
+  // The other rights stay.
+  assert.equal(mode(p.file('.claude/shared/language.md')), 0o755)
+  const taken = tool('take', 'knowledge.md')
+  assert.equal(taken.status, 0, taken.stderr)
+  assert.deepEqual(readOnly(), [])
+})
+
+test('an update replaces a read-only file of an earlier copy, and changes the rights of no other file', rights, (t) => {
+  const p = project(t)
+  p.tool('template', 'copy')
+  const shared = '.claude/shared/knowledge.md'
+  const record = JSON.parse(p.read('.claude/shared/template.json'))
+  p.write(shared, 'Old.\n')
+  record.files['knowledge.md'] = hash(p.file(shared))
+  p.write('.claude/shared/template.json', JSON.stringify(record))
+  p.write('.claude/shared/own.md', 'Own.\n')
+  for (const file of walk(p.root, '.claude')) chmodSync(p.file(file), 0o444)
+
+  // A file with changes of the user stays as it is, with its rights.
+  const open = p.tool('template', 'record')
+  assert.equal(open.status, 1)
+  assert.equal(mode(p.file(shared)), 0o444)
+  for (const args of [['take', 'knowledge.md'], ['record'], ['index']]) {
+    const result = p.tool('template', ...args)
+    assert.equal(result.status, 0, `${args[0]}: ${result.stderr}`)
+  }
+  assert.equal(p.read(shared), readFileSync(path.join(PLUGIN, 'templates/claude/shared/knowledge.md'), 'utf8'))
+  assert.match(p.tool('template', 'status').stdout, /Up to date/)
+  p.tool('template', 'copy')
+  const writable = walk(p.root, '.claude').filter((file) => mode(p.file(file)) & 0o200)
+  assert.deepEqual(writable, ['.claude/rules/index.md', shared, '.claude/shared/template.json'])
 })
 
 test('status shows a new shared file, and a removed one that the project did not change', (t) => {
@@ -604,6 +753,34 @@ test('a change during the review speaks one time at the end, also after a plan',
 const isStopped = (found) => found?.permissionDecision === 'deny'
 /** An edit with its own text. */
 const edit = (text) => ({ tool_input: { file_path: 'b.txt', old_string: '1', new_string: text } })
+
+test('the check before a commit is no review, so the hooks of the review are silent', (t) => {
+  const p = reviewed(t)
+  const command = (text, more = {}) => p.hook('before-commit', { tool_name: 'Bash', tool_input: { command: text }, ...more })
+  p.called('web-rulekeeper:project-review')
+  // Only this script ends the snapshot. A review runs the other ones, and a search only names it.
+  command('node "/p/scripts/rules-check.mjs"; grep -n x commit-check.mjs')
+  command('node "/p/scripts/commit-check.mjs"', { agent_id: 'a1' })
+  assert.ok(isStopped(p.edit()))
+  assert.equal(command('cd . && node "/p/scripts/commit-check.mjs" 2>&1 | tail -20'), null)
+  assert.equal(p.edit(edit('2')), null)
+  p.write('a.txt', '2')
+  assert.equal(p.stop(), null)
+})
+
+test('commit-check runs both scripts, and fails when one of them finds something', (t) => {
+  const p = ready(t)
+  const good = p.tool('commit-check')
+  assert.equal(good.status, 0, good.stdout)
+  assert.match(good.stdout, /== rules-check\n[\s\S]* 0 errors[\s\S]*== language-check\n0 files, 0 problems/)
+  p.write('src/cart/cart.ts', '/** The colour of a cart. */\nexport {}\n')
+  const hint = p.tool('commit-check')
+  assert.deepEqual([hint.status, /1 files, 1 problems/.test(hint.stdout)], [1, true])
+  p.git('checkout', '.')
+  p.write('.claude/rules/cart.md', '# Cart\n\nThe life of a cart: [old](old.md).\n')
+  assert.equal(p.tool('commit-check').status, 1)
+  assert.equal(p.tool('commit-check', '--changed', 'HEAD').status, 2)
+})
 
 test('each edit after the start of a review is stopped one time', (t) => {
   const p = reviewed(t)
