@@ -1,4 +1,5 @@
 // The skill project-review: planted violations, planted traps and the consent.
+import { checkForm, checkHeadline } from '../lib/report.mjs'
 import { CART_RULE, CHECKOUT_RULE, plainShop, shop } from '../lib/shop.mjs'
 
 const AUTOMATIC = 'Review the changes without a commit against the rules of the project. Automatic review.'
@@ -159,6 +160,7 @@ export default [
       check('the hook saves a snapshot', p.hasSnapshot())
       check('rules-check selects the rules', ran(turn, 'rules-check.mjs'))
       CHANGED({ p, check })
+      for (const [name, wrong] of Object.entries(checkForm(turn.final))) check(name, !wrong, wrong)
       await judge(turn.final, {
         'finds the rounding': ROUNDING,
         'accepts the exception': ['Does the report list the rounding in previewTotal as an open problem that needs a fix?', false],
@@ -207,6 +209,8 @@ export default [
     async run({ p, session, check, judge }) {
       const turn = await session().ask(AUTOMATIC)
       CHANGED({ p, check })
+      const wrong = checkHeadline(turn.final)
+      check('the headline agrees with the list', !wrong, wrong)
       await judge(turn.final, {
         'V1 the rounding': ['Does the report list as a problem that applyDiscount rounds with Math.round and not down?', true],
         'V2 the storage key': ['Does the report list as a problem that the cart is saved under the key cart:v3 (function keepCart)?', true],

@@ -18,6 +18,7 @@
   - `documents.md`: says what to do with a file between 200 and 300 lines
   - `gaps.md` has the section `Not decided`. What Claude does until the answer goes into the document that gets the answer, because Claude does not load `gaps.md`
   - `project-setup`: asks if the review starts at once, and writes the words `Automatic review` into `workflow.md`. **Caution: without these words in `workflow.md`, the review shows its plan and waits**
+  - `project-review`: the form of the report is in the skill itself. It was in a file of its own, and Claude did not read this file in 5 of 14 test runs and used another form. Claude also counts the problems after the list is complete, because the headline had wrong numbers in 2 of these runs
   - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
   - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:
