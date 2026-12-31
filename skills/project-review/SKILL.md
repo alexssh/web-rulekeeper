@@ -132,7 +132,7 @@ Run the checks of the plan and save the result of each one.
 1. Compare each file of the scope with each rule that applies to it. Write a problem when you find it.
 2. Compare each fact about the scope in the rules and in the JSDoc with the code.
 3. Read the place and the rule of each problem again. Remove the problem when the rule does not say it, and also when you call it false, correct or not important yourself. A false hint of a script is no problem and gets no number.
-4. Take the line number of each place and of each rule from the file. The rules in your context have no line numbers, so search for their text, for example with `grep -n`.
+4. Take the line number of each place from the file. For the rule, copy a short quote from its file: exact words, in the language of the file, and enough of them to find this rule with a search.
 
 When you wrote the code in this session, compare it with the text of the rule and not with your own intention. Say in the report that the same session wrote the code.
 
@@ -189,13 +189,13 @@ Each problem refers to exactly one rule. When one place breaks two rules, write 
 Write only this line when there are no problems, no questions, each check passes and `Not verified` is empty:
 
 ```md
-**0 problems in <scope>: 0 high, 0 medium, 0 low.** Checks pass: <commands>. Rules read: <N> files. <Only when it is true: The same session wrote this code.>
+**No problems in <scope>.** Checks pass: <commands>. Rules read: <N> files. <Only when it is true: The same session wrote this code.>
 ```
 
-In each other case write the full report. Sort the problems by severity. Before you write it, make the list of all the problems with their numbers and severities. The headline counts this list. Keep its form in each language.
+In each other case write the full report. Sort the problems by severity and number them. Write no number of problems before the list: the last number shows it. Keep the form in each language, and do not translate a quote. Without a problem, write `**No problems in <scope>.**` as the headline. For a missing rule, write `Rule: none`.
 
 ```md
-**<N> problems in <scope>: <H> high, <M> medium, <L> low.**
+**Problems in <scope>**
 
 | Check | Result |
 | ----- | ------ |
@@ -205,14 +205,14 @@ In each other case write the full report. Sort the problems by severity. Before 
 **#1 <type> / <severity>**
 
 - Place: `file:line`
-- Rule: <rule> (`file:line`)
+- Rule: "<exact quote>" (`file`)
 - Finding: <what is wrong>
 - Proposed change: <change>. Why: <reason>
 
 **#2 <type> / <severity>**
 
 - Place: `file:line`
-- Rule: <rule> (`file:line`)
+- Rule: "<exact quote>" (`file`)
 - Finding: <what is wrong>
 - Proposed changes:
   - **A:** <change>. Why: <reason>. Consequences: <what follows from it>

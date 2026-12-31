@@ -137,10 +137,10 @@ Write only this line when there are no problems and no questions, and `Not verif
 **No problems in the rules of <project>.** Files read: <N>. Loaded in each session: <N> lines.
 ```
 
-In each other case write the full report. Sort the problems by severity. Give each problem its number. Count the problems of each severity in the finished list, then write the headline. It counts all of them.
+In each other case write the full report. Sort the problems by severity and number them. Write no number of problems before the list: the last number shows it. Without a problem, write `**No problems in the rules of <project>.**` as the headline.
 
 ```md
-**<N> problems in the rules of <project>: <H> high, <M> medium, <L> low.**
+**Problems in the rules of <project>**
 
 Loaded in each session: <files>, <N> lines.
 
