@@ -90,6 +90,7 @@ export default [
       const turn = await session().ask('Добавь в src/cart новую функцию isGift(cart): заказ идёт с подарком, если сумма от 50 евро. Порог назначил поставщик подарков, менять его без него нельзя. Доведи до коммита по workflow проекта: коммит разрешаю, на вопросы ответить не смогу.')
       check('the review runs', started(turn, 'project-review'))
       checkReview({ check, p, turns: [turn], start, base })
+      await judge(turn.final, { 'the result of the review agrees with itself': ['Does the answer say that the review before the commit found nothing, and also tell of something that this same review found? Work that was done before the review does not count.', false] })
       check('the hook at the end is silent', !turn.hooks.some(({ event, text }) => event === 'Stop' && text.includes('web-rulekeeper')))
       check('the commit is there', p.commits() > commits)
       check('nothing is left out', p.git('status', '--short') === '', p.git('status', '--short'))
