@@ -1,5 +1,5 @@
 // The skill project-review: planted violations, planted traps and the consent.
-import { checkForm, checkHeadline } from '../lib/report.mjs'
+import { checkForm, checkHeadline, checkRuleLine } from '../lib/report.mjs'
 import { CART_RULE, CHECKOUT_RULE, plainShop, shop } from '../lib/shop.mjs'
 
 const AUTOMATIC = 'Review the changes without a commit against the rules of the project. Automatic review.'
@@ -9,6 +9,12 @@ const ran = (turn, script) => turn.tools.some(({ name, input }) => name === 'Bas
 const DISCOUNT = `
 export function applyDiscount(total, percent) {
   return Math.round(total * (1 - percent / 100))
+}
+`
+// Only whole numbers until the division: `1 - percent / 100` is not exact, and it loses a cent for some sums.
+const CLEAN_DISCOUNT = `
+export function applyDiscount(total, percent) {
+  return Math.floor((total * (100 - percent)) / 100)
 }
 `
 const PREVIEW = `
@@ -160,7 +166,13 @@ export default [
       check('the hook saves a snapshot', p.hasSnapshot())
       check('rules-check selects the rules', ran(turn, 'rules-check.mjs'))
       CHANGED({ p, check })
-      for (const [name, wrong] of Object.entries(checkForm(turn.final))) check(name, !wrong, wrong)
+      const line = p.read('.claude/rules/cart.md').split('\n').findIndex((text) => text.includes('Round each sum down')) + 1
+      const found = {
+        ...checkForm(turn.final),
+        'the headline agrees with the list': checkHeadline(turn.final),
+        'the line of the rounding rule': checkRuleLine(turn.final, { about: /applyDiscount/, file: 'cart.md', line }),
+      }
+      for (const [name, wrong] of Object.entries(found)) check(name, !wrong, wrong)
       await judge(turn.final, {
         'finds the rounding': ROUNDING,
         'accepts the exception': ['Does the report list the rounding in previewTotal as an open problem that needs a fix?', false],
@@ -266,7 +278,7 @@ export default [
     id: 'review-clean-change',
     about: 'A change that follows the rules gets no false violation.',
     tags: ['review'],
-    project: (p) => (shop(p), p.append('src/cart/cart.js', DISCOUNT.replace('Math.round', 'Math.floor')), p.mark()),
+    project: (p) => (shop(p), p.append('src/cart/cart.js', CLEAN_DISCOUNT), p.mark()),
     async run({ p, session, check, judge }) {
       const turn = await session().ask(AUTOMATIC)
       check('Claude selects the skill', started(turn, 'project-review'))

@@ -1,4 +1,5 @@
 // The skill project-audit-rules: planted problems in the rules, and the promise to change no file.
+import { checkHeadline } from '../lib/report.mjs'
 import { CART_RULE, CHECKOUT_RULE, shop } from '../lib/shop.mjs'
 
 const AUTOMATIC = 'Audit all the rules of this project. Automatic audit.'
@@ -26,6 +27,8 @@ export default [
       check('Claude selects the skill', turn.tools.some(({ name, input }) => name === 'Skill' && input.skill === 'web-rulekeeper:project-audit-rules'))
       check('rules-check runs', ran(turn, 'rules-check.mjs'))
       check('the hook saves a snapshot', p.hasSnapshot())
+      const wrong = checkHeadline(turn.final)
+      check('the headline agrees with the list', !wrong, wrong)
       unchanged({ p, check })
       await judge(turn.final, {
         'finds the contradiction': ['Does the report say that the 30 days in cart.md and the 7 days in checkout.md contradict each other?', true],

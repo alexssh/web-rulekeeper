@@ -41,16 +41,24 @@ const blocks = (event) => (Array.isArray(event.message?.content) ? event.message
 const textOf = (content) => (typeof content === 'string' ? content : (content ?? []).map((part) => part.text ?? '').join('\n'))
 
 /** What happened between a message of the user and the end of the answer. */
-function readTurn(events) {
+export function readTurn(events) {
   const tools = []
   const texts = []
   const hooks = []
+  // The texts and the tools of the main agent in their order.
+  const steps = []
   for (const event of events) {
     const agent = event.parent_tool_use_id ?? null
     if (event.type === 'assistant') {
       for (const block of blocks(event)) {
-        if (block.type === 'tool_use') tools.push({ id: block.id, name: block.name, input: block.input ?? {}, agent, result: '', failed: false })
-        if (block.type === 'text' && !agent) texts.push(block.text)
+        if (block.type === 'tool_use') {
+          tools.push({ id: block.id, name: block.name, input: block.input ?? {}, agent, result: '', failed: false })
+          if (!agent) steps.push({ tool: tools.at(-1) })
+        }
+        if (block.type === 'text' && !agent) {
+          texts.push(block.text)
+          steps.push({ text: block.text })
+        }
       }
     }
     if (event.type === 'user') {
@@ -63,7 +71,7 @@ function readTurn(events) {
       hooks.push({ event: event.hook_event, text: event.stdout || event.output || '' })
     }
   }
-  return { text: texts.join('\n\n'), tools, hooks }
+  return { text: texts.join('\n\n'), tools, hooks, steps }
 }
 
 /** Opens a session in the project. `ask` sends a message and waits for the end of the answer. */

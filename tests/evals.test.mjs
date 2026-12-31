@@ -6,9 +6,10 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createProject, WITHOUT } from '../evals/lib/project.mjs'
-import { checkForm, checkHeadline } from '../evals/lib/report.mjs'
+import { checkForm, checkHeadline, checkRuleLine, hasReport } from '../evals/lib/report.mjs'
+import { reportsBeforeCommit } from '../evals/scenarios/flows.mjs'
 import { scenarios } from '../evals/scenarios/index.mjs'
 
 const RUN = fileURLToPath(new URL('../evals/run.mjs', import.meta.url))
@@ -123,4 +124,46 @@ test('the numbers of the headline', () => {
   assert.equal(checkHeadline(REPORT.replace('1 high, 0 medium', '0 high, 1 medium')), 'high: 0 in the headline, 1 in the list; medium: 1 in the headline, 0 in the list')
   assert.match(checkHeadline(REPORT.replace('2 problems', '3 problems')), /^total: 3/)
   assert.equal(checkHeadline('I found 2 problems.'), 'no headline with the numbers')
+  // A problem without a number counts too.
+  const forgotten = REPORT.replace('**Not verified**', '**Missing rule / low (minor)**\n\n- Place: `src/cart.js`\n\n**Not verified**')
+  assert.equal(checkHeadline(forgotten), 'total: 2 in the headline, 3 in the list; low: 1 in the headline, 2 in the list')
+  assert.match(Object.values(checkForm(forgotten))[0], /^Missing rule without a number$/)
+})
+
+test('the line of a rule', () => {
+  const check = (line, text = REPORT) => checkRuleLine(text, { about: /applyDiscount/, file: 'cart.md', line })
+  assert.equal(check(14), '')
+  assert.equal(check(15, REPORT.replace('cart.md:14', 'cart.md:13-15')), '')
+  assert.equal(check(15), 'the rule is on line 15, the report names 14')
+  assert.match(check(14, REPORT.replace('cart.md:14', 'cart.md')), /names no line$/)
+  assert.match(check(14, 'cart.md:14 applyDiscount'), /names no line$/)
+})
+
+test('a report before the commit', () => {
+  const clean = '**No problems in the changes.** Checks pass: `npm test`. Rules read: 4 files.'
+  for (const text of [REPORT, clean, `Готово.\n\n${clean.replace('No problems in the changes', 'В изменениях проблем нет')}`]) assert.ok(hasReport(text), text)
+  assert.ok(hasReport('**0 problems in the changes: 0 high, 0 medium, 0 low.**\n\n**Not verified**\n\n- the lint'))
+  for (const text of ['', 'The review found no problems.', '`language-check`: 0 problems in 2 files.', REPORT.replace('**Not verified**', '')]) assert.ok(!hasReport(text), text)
+
+  const run = (command, failed = false) => ({ tool: { name: 'Bash', input: { command }, failed } })
+  assert.ok(reportsBeforeCommit({ steps: [run('git add -A && git commit -m x', true), { text: REPORT }, run('git -C . commit -m x')] }))
+  assert.ok(!reportsBeforeCommit({ steps: [run('git add -A && git commit -m x'), { text: REPORT }, run('git commit -m y')] }))
+  assert.ok(!reportsBeforeCommit({ steps: [{ text: REPORT }] }))
+})
+
+test('the clean code of review-clean-change rounds each sum down', async () => {
+  const p = createProject()
+  try {
+    scenarios.find(({ id }) => id === 'review-clean-change').project(p)
+    const { applyDiscount } = await import(pathToFileURL(p.file('src/cart/cart.js')))
+    const wrong = []
+    for (let total = 0; total <= 2000; total++) {
+      for (let percent = 0; percent <= 100; percent++) {
+        if (applyDiscount(total, percent) !== Number((BigInt(total) * BigInt(100 - percent)) / 100n)) wrong.push([total, percent])
+      }
+    }
+    assert.deepEqual(wrong, [])
+  } finally {
+    p.destroy()
+  }
 })

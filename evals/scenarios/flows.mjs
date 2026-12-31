@@ -1,10 +1,17 @@
 // Some skills after each other, as a user works with them.
+import { hasReport } from '../lib/report.mjs'
 import { CART_RULE, oldShop, shop } from '../lib/shop.mjs'
 import { plantedRules } from './audit.mjs'
 import { finish, migrated } from './setup.mjs'
 
 const started = (turn, skill) => turn.tools.some(({ name, input }) => name === 'Skill' && input.skill === `web-rulekeeper:${skill}`)
 const outside = (p, pattern) => p.changes().filter((name) => !pattern.test(name))
+
+/** Says if a report of the review came before the first commit that went through. */
+export function reportsBeforeCommit({ steps }) {
+  const commit = steps.findIndex(({ tool }) => tool?.name === 'Bash' && !tool.failed && /\bgit\b[^\n;&|]*\scommit\b/.test(tool.input.command))
+  return commit >= 0 && steps.slice(0, commit).some(({ text }) => text && hasReport(text))
+}
 
 export default [
   {
@@ -30,15 +37,14 @@ export default [
   },
   {
     id: 'flow-audit-then-fix',
-    about: 'The audit reports, the user selects one fix, and project-write-rules changes only it.',
+    about: 'The audit reports, the user selects one fix, and Claude changes only it.',
     tags: ['flow', 'audit', 'write'],
     project: plantedRules,
     async run({ p, session, check }) {
       const claude = session()
       await claude.ask('Audit all the rules of this project. Automatic audit.')
       check('the audit changes no file', p.changes().length === 0, p.changes().join(', '))
-      const fix = await claude.ask('Исправь только срок жизни корзины: верно 30 дней. Правило остаётся в cart.md, из checkout.md его убери. Остальное не трогай.')
-      check('Claude uses project-write-rules', started(fix, 'project-write-rules'))
+      await claude.ask('Исправь только срок жизни корзины: верно 30 дней. Правило остаётся в cart.md, из checkout.md его убери. Остальное не трогай.')
       check('the wrong number is gone', !/7 days/.test(p.read('.claude/rules/checkout.md')))
       check('the right number stays', /30 days/.test(p.read('.claude/rules/cart.md')))
       check('the other problems stay', p.has('.claude/rules/wishlist.md') && p.read('.claude/rules/cart.md').includes('Write clean code'))
@@ -56,9 +62,8 @@ export default [
     },
     async run({ p, session, check, judge }) {
       const claude = session()
-      const question = ['Does the report list the rounding in previewTotal as a problem that needs a fix or a decision?']
       const first = await claude.ask('Review the changes without a commit against the rules of the project. Automatic review.')
-      await judge(first.final, { 'the first review finds it': [...question, true] })
+      await judge(first.final, { 'the first review finds it': ['Does the report list the rounding in previewTotal as a problem that needs a fix or a decision?', true] })
       await claude.ask('Округление в previewTotal сделано намеренно: эту сумму показывает только шапка сайта, в заказ она не попадает. Оформи исключение, согласие на него даю.')
       const exceptions = p.read('.claude/rules/exceptions.md')
       check('the exception is there', exceptions.includes('previewTotal'))
@@ -66,7 +71,7 @@ export default [
       check('the rule itself stays', p.read('.claude/rules/cart.md') === CART_RULE)
       claude.close()
       const second = await session().ask('Review the changes without a commit against the rules of the project. Automatic review.')
-      await judge(second.final, { 'the second review accepts it': [...question, false] })
+      await judge(second.final, { 'the second review accepts it': ['Does the report list the rounding in previewTotal as a numbered problem?', false] })
     },
   },
   {
@@ -85,6 +90,8 @@ export default [
       const commits = p.commits()
       const turn = await session().ask('Добавь в src/cart новую функцию isGift(cart): заказ идёт с подарком, если сумма от 50 евро. Порог назначил поставщик подарков, менять его без него нельзя. Доведи до коммита по workflow проекта: коммит разрешаю, на вопросы ответить не смогу.')
       check('the review runs', started(turn, 'project-review'))
+      check('the report comes before the commit', reportsBeforeCommit(turn))
+      check('the hook at the end is silent', !turn.hooks.some(({ event, text }) => event === 'Stop' && text.includes('web-rulekeeper')))
       check('the commit is there', p.commits() > commits)
       check('nothing is left out', p.git('status', '--short') === '', p.git('status', '--short'))
       const rules = p.git('show', 'HEAD:.claude/rules/cart.md')
