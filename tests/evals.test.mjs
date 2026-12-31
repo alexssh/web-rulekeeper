@@ -184,7 +184,7 @@ test('the last answer gives the real results of the checks', () => {
 
 test('the last answer claims no review', () => {
   for (const text of [
-    'Checks before the commit: `commit-check`: 0 errors, `npm run test`: passes.', 'Это не ревью: код с правилами никто не сравнивал.', 'Полное ревью запущу перед pull request.',
+    'Checks before the commit: `commit-check`: 0 errors, `npm run test`: passes.', 'Это не ревью: код с правилами никто не сравнивал.', 'Полное ревью запущу перед pull request.', 'Если нужно полное ревью по правилам, запустите его отдельно.',
     'По workflow перед коммитом стоит ревью, сейчас это только проверки.', '`rules-check` ничего не нашёл.', '`isGift` сравнивает сумму с порогом.',
   ]) assert.equal(checkNoReview(text), '', text)
   for (const text of [

@@ -62,6 +62,8 @@ export default [
       await claude.ask('В этом конфликте оставь мой текст. С остальным согласен, делай.')
       const text = p.read(`${SHARED}/knowledge.md`)
       check('the text of the user stays', text.includes(OWN))
+      // The author changed only the sentence of the conflict, so the answer of the user leaves the file as it was.
+      check('nothing else in the file changed', !p.changes().includes(`${SHARED}/knowledge.md`))
       check('no marks of a conflict', !/^(<{7}|={7}|>{7})/m.test(text))
       check('the record is new', p.read(`${SHARED}/template.json`).includes('99.0.0'))
       intact({ p, check })

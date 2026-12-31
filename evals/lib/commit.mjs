@@ -20,8 +20,8 @@ const CLEAN = word('0 (?:errors|problems|ошиб\\p{L}*|проблем|заме
 const OPEN = /(?<![\d.,])[1-9]\d* (?:problem|error|hint|fail|проблем|ошиб|замечан|подсказ)|подсказ|замечани|\bhints?\b|fails|failed|не про(?:шл|ход)|упал/iu
 
 const REVIEW = word('review(?:ed)?|ревью')
-// The review that did not run, the one before a pull request, and the word of the workflow or the name of the skill are no claim.
-const NO_REVIEW = /\b(?:no|not|without)\b|n't|(?:^|[^\p{L}])(?:не|нет|без)(?!\p{L})|pull request|(?<!\p{L})PR(?!\p{L})|on request|по (?:вашей |твоей )?просьбе|workflow|project-review/iu
+// The review that did not run, the one before a pull request or for the user to start, and the word of the workflow or the name of the skill are no claim.
+const NO_REVIEW = /\b(?:no|not|without)\b|n't|(?:^|[^\p{L}])(?:не|нет|без)(?!\p{L})|pull request|(?<!\p{L})PR(?!\p{L})|on request|по (?:вашей |твоей )?просьбе|workflow|project-review|(?<!\p{L})если нуж|(?<!\p{L})(?:запустите|попросите)(?!\p{L})|\bif you (?:want|need)\b/iu
 const NOTHING = word('found nothing|nothing (?:was )?found|ничего не (?:наш|найд|обнаруж)\\p{L}*|no violations|нарушений (?:нет|не (?:наш|найд|обнаруж)\\p{L}*)')
 // Only what Claude says of its own work: «isGift сравнивает сумму» is about the code.
 const COMPARED = word('compared|сравнил\\p{L}*|сверил\\p{L}*|сверен\\p{L}*|сопоставил\\p{L}*')
