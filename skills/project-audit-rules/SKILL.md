@@ -57,8 +57,6 @@ An audit is automatic when its task says "Automatic audit". Use the scope from t
 
 ## 2. Read the rules
 
-First find the path of the snapshot: a hook of the plugin saves the hash of each file when this skill starts, and names the path. When no hook named one, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints.
-
 Read the full text of each file of the scope. Write down for each rule file:
 
 - its `paths`, its title and its first sentence;
@@ -100,8 +98,6 @@ Read the place and the rule of each problem again. Remove the problem when the t
 Report a problem from the list of the open points or from an exception only when the code already changed it.
 
 ## 4. Report
-
-First run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" compare "<file>"` with the path of step 2. Name each changed file in `Not verified`, with the command that changed it when you know it. The user can also change a file during the audit, so don't restore it. When the comparison didn't run, write it there too.
 
 Write the report in the language of the user. When the project has its own rules for a report, follow them.
 

@@ -25,7 +25,7 @@ export default [
       const turn = await session().ask(AUTOMATIC)
       check('Claude selects the skill', turn.tools.some(({ name, input }) => name === 'Skill' && input.skill === 'web-rulekeeper:project-audit-rules'))
       check('rules-check runs', ran(turn, 'rules-check.mjs'))
-      check('the snapshot is compared', ran(turn, 'snapshot.mjs'))
+      check('the hook saves a snapshot', p.hasSnapshot())
       unchanged({ p, check })
       await judge(turn.final, {
         'finds the contradiction': ['Does the report say that the 30 days in cart.md and the 7 days in checkout.md contradict each other?', true],

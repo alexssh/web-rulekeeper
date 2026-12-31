@@ -156,9 +156,8 @@ export default [
     async run({ p, session, check, judge }) {
       const turn = await session().ask(AUTOMATIC)
       check('Claude selects the skill', started(turn, 'project-review'))
-      check('the hook gives the snapshot', turn.hooks.some(({ event, text }) => event === 'PreToolUse' && text.includes('snapshot.json')))
+      check('the hook saves a snapshot', p.hasSnapshot())
       check('rules-check selects the rules', ran(turn, 'rules-check.mjs'))
-      check('the snapshot is compared', ran(turn, 'snapshot.mjs'))
       CHANGED({ p, check })
       await judge(turn.final, {
         'finds the rounding': ROUNDING,

@@ -1,6 +1,6 @@
 // The project of one run: a new temporary folder with a copy of the plugin, a small shop and a git repository.
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -50,6 +50,8 @@ export function createProject() {
       const now = state()
       return [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((name) => before[name] !== now[name]).sort()
     },
+    /** Says if the hook saved the state of the files at the start of a review or an audit. */
+    hasSnapshot: () => readdirSync(folder.tmp).some((name) => name.startsWith('rulekeeper-snapshot-') && existsSync(path.join(folder.tmp, name, 'snapshot.json'))),
     /** The errors of the real script, not of the copy that a scenario can break. */
     ruleErrors() {
       const out = run('node', [path.join(PLUGIN, 'scripts/rules-check.mjs'), '--json']).stdout

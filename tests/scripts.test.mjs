@@ -1,7 +1,7 @@
 // Run: node --test tests/*.test.mjs
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -10,6 +10,7 @@ import { checkBlock, checkLanguage, jsdocBlocks, markdownBlocks, readGlossary } 
 import { hash, walk } from '../scripts/shared/files.mjs'
 import { globToRegExp, parseRule } from '../scripts/rules-check.mjs'
 import { compare } from '../scripts/template.mjs'
+import { changesSince, takeSnapshot } from '../hooks/shared/snapshot.mjs'
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -490,70 +491,127 @@ test('snapshot names each change, also in a file that was changed before', (t) =
   p.write('gone.txt', 'x')
   p.write('logo.png', Buffer.from([0xff, 0xfe]))
   p.write('src/cart/cart.ts', 'export const a = 1\n')
-  const save = () => p.tool('snapshot', 'save').stdout.trim().split('\n').at(-1)
+  const save = () => {
+    const file = takeSnapshot(p.root)
+    t.after(() => rmSync(path.dirname(file), { recursive: true, force: true }))
+    return file
+  }
   const before = p.git('status', '--short').stdout
   const file = save()
-  t.after(() => rmSync(path.dirname(file), { recursive: true, force: true }))
   assert.equal(p.git('status', '--short').stdout, before)
   p.write('dist/out.js', 'x')
-  assert.equal(p.tool('snapshot', 'compare', file).status, 0)
+  assert.deepEqual(changesSince(file), { files: [], commit: null })
 
   p.write('src/cart/cart.ts', 'export const a = 2\n')
   p.write('logo.png', Buffer.from([0xff, 0xfd]))
   assert.equal(p.git('status', '--short').stdout, before)
   p.write('new.txt', 'x')
   rmSync(p.file('gone.txt'))
-  const changed = p.tool('snapshot', 'compare', file)
-  assert.equal(changed.status, 1)
-  assert.deepEqual(changed.stdout.trim().split('\n').slice(1), ['- gone: gone.txt', '- changed: logo.png', '- new: new.txt', '- changed: src/cart/cart.ts'])
-  assert.equal(p.tool('snapshot', 'compare', 'none.json').status, 2)
+  assert.deepEqual(changesSince(file).files.map(({ kind, name }) => `${kind}: ${name}`), ['gone: gone.txt', 'changed: logo.png', 'new: new.txt', 'changed: src/cart/cart.ts'])
 
   const second = save()
-  t.after(() => rmSync(path.dirname(second), { recursive: true, force: true }))
   p.commit()
-  assert.match(p.tool('snapshot', 'compare', second).stdout, /- the commit: /)
+  assert.deepEqual(changesSince(second).files, [])
+  assert.match(changesSince(second).commit, /^\w{40}, now \w{40}$/)
 })
 
-test('the hooks of the snapshot speak only about a change that nobody compared', (t) => {
+/** A project with the hooks of the review, as Claude Code calls them. */
+function reviewed(t) {
   const p = project(t, { 'a.txt': '1', 'b.txt': '1' })
   p.commit()
-  const files = []
-  t.after(() => files.forEach((file) => rmSync(path.dirname(file), { recursive: true, force: true })))
-  const begin = (input) => {
-    const found = p.hook('snapshot-start', input)
-    if (!found) return null
-    files.push(found.additionalContext.match(/skill is (.+)$/)[1])
-    return found
+  // The hooks write into the temporary folder of the system. Here each test has its own.
+  const tmp = mkdtempSync(path.join(tmpdir(), 'rulekeeper-hooks-'))
+  const old = process.env.TMPDIR
+  process.env.TMPDIR = tmp
+  t.after(() => {
+    if (old === undefined) delete process.env.TMPDIR
+    else process.env.TMPDIR = old
+    rmSync(tmp, { recursive: true, force: true })
+  })
+  return Object.assign(p, {
+    snapshots: () => readdirSync(tmp).filter((name) => name.startsWith('rulekeeper-snapshot-')).length,
+    typed: (name = 'web-rulekeeper:project-review') => p.hook('snapshot-start', { hook_event_name: 'UserPromptExpansion', command_name: name }),
+    called: (skill = 'web-rulekeeper:project-audit-rules', more = {}) => p.hook('snapshot-start', { hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill }, ...more }),
+    stop: () => p.hook('snapshot-compare', { hook_event_name: 'Stop' }),
+    edit: (more = {}) => p.hook('snapshot-compare', { hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: p.file('b.txt') }, ...more }),
+  })
+}
+
+test('the start of a review or an audit saves a snapshot and says nothing', (t) => {
+  const p = reviewed(t)
+  for (const start of [() => p.called('web-rulekeeper:project-setup'), () => p.typed('project-review'), () => p.called(undefined, { agent_id: 'a1' })]) {
+    assert.equal(start(), null)
+    assert.equal(p.snapshots(), 0)
   }
-  const typed = { hook_event_name: 'UserPromptExpansion', command_name: 'web-rulekeeper:project-review' }
-  const called = { hook_event_name: 'PreToolUse', tool_name: 'Skill', tool_input: { skill: 'web-rulekeeper:project-audit-rules' } }
-  const stop = () => p.hook('snapshot-stop', { hook_event_name: 'Stop' })
+  assert.equal(p.typed(), null)
+  assert.equal(p.called(), null)
+  assert.equal(p.snapshots(), 2)
+})
 
-  assert.equal(stop(), null)
-  assert.equal(begin({ ...called, tool_input: { skill: 'web-rulekeeper:project-setup' } }), null)
-  assert.equal(begin({ ...typed, command_name: 'project-review' }), null)
-
-  // The user types the skill. The plan ends the first answer without a change, and the snapshot stays open.
-  assert.equal(begin(typed).hookEventName, 'UserPromptExpansion')
-  assert.equal(stop(), null)
+test('a change during the review speaks one time at the end, also after a plan', (t) => {
+  const p = reviewed(t)
+  p.typed()
+  // The plan ends the first answer without a change, and the review goes on after the yes.
+  assert.equal(p.stop(), null)
   p.write('.claude/settings.local.json', '{}')
-  assert.equal(stop(), null)
+  assert.equal(p.stop(), null)
   p.write('a.txt', '2')
-  assert.match(stop().additionalContext, /- changed: "a\.txt"\n/)
-  assert.equal(stop(), null)
+  const found = p.stop()
+  assert.equal(found.hookEventName, 'Stop')
+  assert.match(found.additionalContext, /- changed: "a\.txt"\n/)
+  assert.equal(p.stop(), null)
 
-  // Claude starts the skill and compares the files itself.
-  assert.equal(begin(called).hookEventName, 'PreToolUse')
-  p.write('a.txt', '3')
-  assert.equal(p.tool('snapshot', 'compare', files.at(-1)).status, 1)
-  assert.equal(stop(), null)
-
-  // The main agent can change files while a subagent reviews.
-  assert.ok(begin({ ...called, agent_id: 'a1' }))
-  p.write('a.txt', '4')
-  assert.equal(stop(), null)
-
-  begin(called)
+  p.called()
   for (let i = 0; i < 12; i++) p.write(`new/${i}.txt`, '')
-  assert.match(stop().additionalContext, /- and 2 more\n/)
+  assert.match(p.stop().additionalContext, /- and 2 more\n/)
+})
+
+/** A new answer of the model takes longer than the edits of one message. */
+const nextMessage = () => new Promise((resolve) => setTimeout(resolve, 1100))
+
+test('the first edit after the start of a review is stopped one time', async (t) => {
+  const p = reviewed(t)
+  assert.equal(p.edit(), null)
+
+  p.typed()
+  assert.equal(p.stop(), null)
+  // An edit of a subagent is not an edit of the review.
+  assert.equal(p.edit({ agent_id: 'a1' }), null)
+  const found = p.edit()
+  assert.deepEqual([found.hookEventName, found.permissionDecision], ['PreToolUse', 'deny'])
+  assert.doesNotMatch(found.permissionDecisionReason, /changed since/)
+  // The other edits of the same message stop too.
+  assert.equal(p.edit().permissionDecision, 'deny')
+  await nextMessage()
+  assert.equal(p.edit(), null)
+  assert.equal(p.stop(), null)
+})
+
+test('the stopped edit names what changed before it, and the end of the answer does not repeat it', (t) => {
+  const p = reviewed(t)
+  p.called()
+  p.write('a.txt', '2')
+  assert.match(p.edit().permissionDecisionReason, /- changed: "a\.txt"\n/)
+  assert.equal(p.stop(), null)
+})
+
+test('the fixes and the commit after a clean review are no news', async (t) => {
+  const p = reviewed(t)
+  // The review, the stopped edit, the edit and the commit in one answer.
+  p.called()
+  assert.equal(p.edit().permissionDecision, 'deny')
+  await nextMessage()
+  assert.equal(p.edit(), null)
+  p.write('b.txt', '2')
+  p.commit()
+  assert.equal(p.stop(), null)
+
+  // The code is there before the review, and only the commit comes after it.
+  p.write('a.txt', '2')
+  p.called()
+  p.commit()
+  assert.equal(p.stop(), null)
+  // The commit didn't end the review: a file that changes after it still counts.
+  p.write('a.txt', '3')
+  assert.match(p.stop().additionalContext, /- changed: "a\.txt"\n- the commit: /)
 })

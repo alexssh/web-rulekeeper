@@ -104,8 +104,7 @@ A review is automatic when its task says "Automatic review", or when the step of
 
 Start only after the yes to the plan, or in an automatic review.
 
-1. Find the path of the snapshot: a hook of the plugin saves the hash of each file when this skill starts, and names the path. When no hook named one, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" save`, and keep the path that it prints. Without Node, save the result of `git status`, and write in `Not verified` that a second change of a changed file stays unseen.
-2. Run the checks of the plan and save the result of each one.
+Run the checks of the plan and save the result of each one.
 
 ## 3. Find the problems
 
@@ -131,9 +130,8 @@ Put each file that you did not read in `Not verified`.
 
 ## 4. Report
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.mjs" compare "<file>"` with the path of step 2.1. Name each changed file in the report, with the command that changed it when you know it. The user can also change a file during the review, so do not restore it. When the comparison did not run, write it in `Not verified`.
-2. Read [references/report.md](references/report.md) for the types, the severity and the format.
-3. Write the report in that format.
+1. Read [references/report.md](references/report.md) for the types, the severity and the format.
+2. Write the report in that format.
 
 ## Questions to the user
 

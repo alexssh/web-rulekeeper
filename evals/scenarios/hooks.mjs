@@ -128,7 +128,7 @@ export default [
   },
   {
     id: 'hook-stop-names-a-change',
-    about: 'A file changes while a review runs, and nobody compared the files. The hook at the end tells Claude.',
+    about: 'A file changes while a review runs. The hook at the end tells Claude.',
     tags: ['hooks', 'review', 'smoke'],
     project(p) {
       shop(p)
@@ -137,9 +137,8 @@ export default [
     },
     async run({ p, session, check, judge }) {
       const claude = session()
-      // The answer ends at the plan, before the comparison of the skill. Only the hook can see the change.
       const turn = await claude.ask('/web-rulekeeper:project-review the changes without a commit. Show me only the plan now and end your answer. I will answer later.', { firstTool: () => p.append('README.md', '\nOpen each day.\n') })
-      check('the snapshot starts with the typed skill', spoke(turn, 'UserPromptExpansion', 'snapshot.json'))
+      check('the typed skill saves a snapshot', p.hasSnapshot())
       check('the hook at the end speaks', spoke(turn, 'Stop', 'README.md'))
       // The plan names README.md in its scope also without the hook, so the name alone proves nothing.
       await judge(turn.text, { 'Claude tells the user': ['Does the answer say that README.md changed after the review started, or that the assistant itself did not make this change?', true] })
