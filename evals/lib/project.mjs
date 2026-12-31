@@ -78,6 +78,11 @@ export function patchPlugin(p, name, change) {
 /** Takes a part of the plugin away. A scenario that still passes does not measure this part. */
 export const WITHOUT = {
   hooks: (p) => writeFileSync(path.join(p.folder.plugin, 'hooks/hooks.json'), '{"hooks":{}}'),
+  /** The review does all its work in one model. The rest of the skill stays, so the two variants differ only in this. */
+  agents(p) {
+    patchPlugin(p, 'skills/project-review/SKILL.md', (text) => text.replace(/^4\. Take the mode from[\s\S]*?(?=^5\. )/m, '4. The mode is always `one model`. Start no agent.\n'))
+    patchPlugin(p, 'scripts/rules-check.mjs', (text) => text.replace("count > 1 ? 'agents' : 'one model'", "'one model'"))
+  },
   skills(p) {
     for (const name of ['project-setup', 'project-write-rules', 'project-review', 'project-update-shared', 'project-audit-rules']) {
       patchPlugin(p, `skills/${name}/SKILL.md`, (text) => `${text.match(/^---\n[\s\S]*?\n---\n/)[0]}\nDo what the user asks.\n`)

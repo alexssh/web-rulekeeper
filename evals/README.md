@@ -34,9 +34,10 @@ Take a part of the plugin away. The scenario must fail:
 ```bash
 node evals/run.mjs hooks --without hooks
 node evals/run.mjs write review --without skills
+node evals/run.mjs review-many-rules --without agents
 ```
 
-A scenario that still passes shows only what Claude does alone. `tests/evals.test.mjs` also checks, without a model, that no scenario passes when Claude does nothing.
+A scenario that still passes shows only what Claude does alone. `review-many-rules` is a comparison: count the violations that each variant finds, with the same number of runs. `tests/evals.test.mjs` also checks, without a model, that no scenario passes when Claude does nothing.
 
 ## Add a scenario
 

@@ -10,7 +10,8 @@
 //   --model <name>              the model that works, sonnet by default
 //   --judge <name>              the model that grades the texts, sonnet by default
 //   --max-usd <n>               starts no new run above this sum of the list prices, 40 by default
-//   --without <hooks|skills>    takes a part of the plugin away. A scenario that still passes does not measure this part
+//   --without <hooks|skills|agents>
+//                               takes a part of the plugin away. A scenario that still passes does not measure this part
 //   --keep                      keeps the temporary projects
 //
 // The results go into evals/results/<time>: a summary, and the whole transcript of each run.
@@ -40,7 +41,7 @@ function readArguments(args) {
     else fail(`Unknown option or no value: ${args[i]}`)
   }
   for (const name of ['runs', 'jobs', 'max-usd']) if (!(options[name] > 0)) fail(`--${name} needs a number above 0`)
-  if (options.without && !Object.hasOwn(WITHOUT, options.without)) fail('--without needs hooks or skills')
+  if (options.without && !Object.hasOwn(WITHOUT, options.without)) fail(`--without needs one of: ${Object.keys(WITHOUT).join(', ')}`)
   return options
 }
 
