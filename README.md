@@ -65,7 +65,7 @@ The skills change files only after you agree to a plan or to a change. One case 
 ## What runs on your computer
 
 - **Scripts**: the skills run the files of the folder `scripts` with Node. They work only with the files of the project and with git.
-- **Hook before a commit**: acts only on `git commit`. It stops the first commit after the start of `project-review` when Claude wrote no report, and the next try goes through. It also checks the rule files of the project. It stops a commit that leaves an error in these files, for example a link that opens nothing, a `paths` that matches no file or a missing line of the index, one time for each problem and three times at most in a session. It also reminds Claude of new code that no rule file names. It keeps a small file in the temporary folder of the system, so that it doesn't repeat itself.
+- **Hook before a commit**: acts only on `git commit`, and checks the rule files of the project. It stops a commit that leaves an error in these files, for example a link that opens nothing, a `paths` that matches no file or a missing line of the index, one time for each problem and three times at most in a session. It also reminds Claude of new code that no rule file names. It keeps a small file in the temporary folder of the system, so that it doesn't repeat itself.
 - **Hook before a shell command**: names the rule files that apply to the files of the command, one time for each rule file in a session. Claude Code loads these rules itself only for its file tools and for a simple `cat`. The hook never stops a command. It keeps a small file in the temporary folder too.
 - **Hook at the start of a session**: tells Claude when the plugin has newer shared rules than the project, or older ones. After Claude shortens a long session, it lets the other hook name the rules again.
 - **Hooks of the review and the audit**: at the start of `project-review` and `project-audit-rules`, one saves the hash of each file in the temporary folder of the system. At the end of each answer, the other tells Claude one time when a file changed since then. It also stops each edit after the start one time, because a review changes no file. When you want the edit after the report, Claude runs it again. It goes through, and the hook is silent until the next review. The hooks have limits:
@@ -73,11 +73,9 @@ The skills change files only after you agree to a plan or to a change. One case 
   - They don't name a change that is in a new commit, because a workflow can want the fixes and the commit after the review.
   - A change that you wanted after the review can give one needless message, when Claude makes it with a shell command and without a commit.
   - They don't look at a review inside a subagent.
-  - The hook before a commit finds the report by its headline with the numbers. When your project has another form of the report, one correct commit can stop. The hook looks into the transcript of the session, and stays silent when it can't read it.
-  - The same hook misses a commit in a quoted text, for example `bash -c "git commit"`, and a commit by an alias, a script or another program.
   - No message is not a proof: a hook that can't run is silent for Claude too, for example without Node.
 
-The hooks do nothing in a project without `.claude/shared/template.json`, the file that `project-setup` creates. Only the hooks of the review and the audit, and the stop of a commit without the report, work in each project, because these skills do. Without Node they don't run, and Claude Code shows an error of the hook.
+The hooks do nothing in a project without `.claude/shared/template.json`, the file that `project-setup` creates. Only the hooks of the review and the audit work in each project, because these skills do. Without Node they don't run, and Claude Code shows an error of the hook.
 
 ## Data
 

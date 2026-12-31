@@ -24,7 +24,6 @@ One run is not a proof, because the model answers differently each time. Compare
 
 - Each run has its own temporary folder with a copy of the plugin and a small made-up shop. The runner deletes it at the end.
 - The shell of Claude runs in the sandbox of Claude Code: it writes only into this folder and has no network. The file tools write only into the shop. The permission mode is `auto`: Claude Code decides about each action itself. Nobody can answer a permission prompt, so it refuses what would need one. `EVAL_PERMISSION_MODE` selects another mode.
-- Claude Code saves the transcripts of a run in a folder of its own in `~/.claude/projects`, because a hook reads them. The runner deletes this folder at the end too.
 - Your own settings, plugins, `CLAUDE.md` and memory don't load.
 - The hooks of the plugin run outside the sandbox, as for each user.
 

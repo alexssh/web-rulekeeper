@@ -100,7 +100,7 @@ When the file of an import does not exist, the review does not see all the rules
 
 A review is automatic when its task says "Automatic review", or when the step of the workflow that starts it says so. It asks nothing, also when the user is there. Use the scope from the task, do not show the plan, and write each question in the report.
 
-An automatic review is a full review. A pass of the scripts is not the review: read the rules, compare the scope with them, and write the report into your answer, in the form of the section "Report". Do this before a fix or a commit, also when the workflow tells you to fix what you find.
+An automatic review is a full review. A pass of the scripts is not the review: read the rules and compare the scope with them before a fix or a commit, also when the workflow tells you to fix what you find.
 
 ## 2. Run the checks
 
@@ -174,7 +174,7 @@ Write only this line when there are no problems, no questions, each check passes
 **0 problems in <scope>: 0 high, 0 medium, 0 low.** Checks pass: <commands>. Rules read: <N> files. <Only when it is true: The same session wrote this code.>
 ```
 
-In each other case write the full report. Sort the problems by severity. Before you write it, make the list of all the problems with their numbers and severities. The headline counts this list. Keep its form in each language, because a hook looks for it: the number of the problems, a colon, and the numbers of the three severities.
+In each other case write the full report. Sort the problems by severity. Before you write it, make the list of all the problems with their numbers and severities. The headline counts this list. Keep its form in each language.
 
 ```md
 **<N> problems in <scope>: <H> high, <M> medium, <L> low.**
@@ -213,6 +213,22 @@ In each other case write the full report. Sort the problems by severity. Before 
 
 - <a check that did not run, a rule or a file that you did not read, or "nothing">
 ```
+
+### A review inside other work
+
+When the review is a step of other work, for example before a commit, the user can miss the text between your calls of tools. So put the result into the last answer of the turn, after the result of the work. This form replaces the full report:
+
+```md
+**<N> problems in <scope>: <H> high, <M> medium, <L> low.** Checked: <commands>, <N> rule files. <Only when it is true: The same session wrote this code.>
+
+**#1 <type> / <severity>**: `file:line`. Rule: <rule> (`file:line`). <Fixed or left>: <what you did, or why not>
+
+<Only when there are some: the questions, and what is not verified>
+```
+
+- Name each problem that the review found, also when it is fixed.
+- Without problems, write only the first line, with the numbers 0.
+- Do not say that the report is above or that you already showed it.
 
 ## Questions to the user
 

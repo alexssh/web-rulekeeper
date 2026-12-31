@@ -1,16 +1,13 @@
 // The project of one run: a new temporary folder with a copy of the plugin, a small shop and a git repository.
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bytesHash, listFiles } from './files.mjs'
 
 export const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PARTS = ['.claude-plugin', 'hooks', 'references', 'scripts', 'skills', 'templates', 'CHANGELOG.md']
-
-// A hook reads the transcript of the session, so Claude Code must save it. The folder has the unique name of the run.
-export const transcripts = (project) => path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(homedir(), '.claude'), 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
 
 export function createProject() {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'rulekeeper-eval-')))
@@ -62,10 +59,7 @@ export function createProject() {
     },
     /** Each document for Claude in one text, without the backup. */
     documents: () => listFiles(folder.project).filter((name) => name.endsWith('.md') && !name.startsWith('.project-migration')).map(p.read).join('\n'),
-    destroy() {
-      rmSync(root, { recursive: true, force: true })
-      rmSync(transcripts(folder.project), { recursive: true, force: true })
-    },
+    destroy: () => rmSync(root, { recursive: true, force: true }),
   }
   run('git', ['init', '-qb', 'main'])
   run('git', ['config', 'user.name', 'Eval'])

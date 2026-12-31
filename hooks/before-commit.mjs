@@ -1,41 +1,20 @@
-// Runs before each shell command, and acts only on `git commit`.
+// Runs before each shell command, and acts only on `git commit` in a project with the template of this plugin.
 //
-// - The first commit after the start of a review stops when Claude wrote no report. The next try goes through, also without one.
-//   This works in each project, because the review does. The rest acts only in a project with the template of this plugin.
 // - An error in a rule file, such as a broken link, stops the commit, one time for each problem and three times at most in a session. The next try
 //   goes through, so the agent can't get into a loop when the user wants the commit as it is.
 // - New code that no rule file names gives a reminder, one time in a session. It never stops the commit.
 import { changedFiles, checkRules, globToRegExp, rulesFor } from '../scripts/rules-check.mjs'
-import { gitCommands, withoutTexts } from './shared/git-command.mjs'
+import { gitCommands } from './shared/git-command.mjs'
 import { openMemory } from './shared/memory.mjs'
-import { reportSince } from './shared/review-report.mjs'
 import { answer, ownProject, run } from './shared/run-hook.mjs'
 
 const MAX_STOPS = 3
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|s?css|less|html)$/
 const TEST = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec|stories)\./
 
-/** Says if a review started and its report is not out. It looks one time for each review, so a wrong answer can't block the user. */
-function reportIsMissing({ tool_input: { command }, cwd, session_id: session = '', agent_id: agent, transcript_path: transcript, tool_use_id: call }) {
-  // A subagent can commit its own work. The review belongs to the main agent.
-  if (agent || !gitCommands(withoutTexts(command), 'commit', cwd).length) return false
-  const memory = openMemory('review', session, '')
-  const [start] = memory.known
-  if (!start) return false
-  memory.save({ known: [] })
-  return reportSince(transcript, start, call) === false
-}
-
-run((input) => {
-  const { tool_input: { command = '' } = {}, cwd, session_id: session = '' } = input
+run(({ tool_input: { command = '' } = {}, cwd, session_id: session = '' }) => {
   const [commit] = gitCommands(command, 'commit', cwd)
   if (!commit) return
-  if (reportIsMissing(input)) {
-    return answer('PreToolUse', {
-      permissionDecision: 'deny',
-      permissionDecisionReason: 'web-rulekeeper: a review started in this session, and its report is not in your answer yet. A pass of the scripts is not the review. Read each rule that applies, compare each file of the scope with it, and write the report as a text of your answer, in the form of the section "Report" of the skill project-review. Fix what it finds, then commit. This is the only stop. When the report is already out in another form, or the user wants the commit without it, run the same command again.',
-    })
-  }
   const root = ownProject(commit.folder)
   if (!root) return
 

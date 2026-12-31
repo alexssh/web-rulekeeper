@@ -78,7 +78,7 @@ export function readTurn(events) {
 export function openSession({ folder, model, budget, deadline, log, spent }) {
   const args = [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-hook-events',
-    '--setting-sources', 'project,local', '--strict-mcp-config',
+    '--no-session-persistence', '--setting-sources', 'project,local', '--strict-mcp-config',
     '--plugin-dir', folder.plugin, '--settings', settings(folder), '--model', model,
     '--permission-mode', MODE, '--permission-prompts', 'none',
     '--max-budget-usd', String(budget), '--disallowedTools', 'WebFetch', 'WebSearch',
@@ -96,7 +96,6 @@ export function openSession({ folder, model, budget, deadline, log, spent }) {
   child.stderr.on('data', (data) => (errors = (errors + data).slice(-2000)))
   child.stdin.on('error', () => {})
   child.on('error', (error) => end(`Claude did not start: ${error.message}`))
-  const gone = new Promise((resolve) => child.on('close', resolve).on('error', resolve))
   child.on('close', (code) => end(`Claude ended with the code ${code}. ${errors.trim()}`))
   const timer = setTimeout(() => {
     end('The time is over')
@@ -138,14 +137,10 @@ export function openSession({ folder, model, budget, deadline, log, spent }) {
         child.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: text } })}\n`)
       })
     },
-    /** Ends the session. Claude Code can still write its transcript until the promise resolves. */
-    async close() {
+    close() {
       clearTimeout(timer)
       ended ??= 'The session is closed'
       child.stdin.end()
-      const slow = setTimeout(() => child.kill('SIGTERM'), 10_000)
-      await gone
-      clearTimeout(slow)
     },
   }
 }
