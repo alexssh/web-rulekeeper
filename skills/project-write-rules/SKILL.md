@@ -7,9 +7,9 @@ description: 'Write and maintain the rules that Claude follows in a project: a f
 
 The project is stronger than this skill: when it has rules about its documents, or rule files in another form, follow them.
 
-Change a file only after the user agrees to the text, unless the user already gave it. A fix that the user selected from a report, with its text, is the agreement.
+Change a file only after the user agrees to the text. A request to describe a feature or to write its rules is no agreement: show the text, end your answer and wait for the yes. When the user gave the text or agreed to it, write at once. A fix that the user selected from a report, with its text, is the agreement.
 
-During the work on a feature, the rules are a part of the change:
+During your own work on the code of a feature, the rules are a part of the change:
 
 - When the rules of the project let you write them without a question, for example in `.claude/shared/knowledge.md`, write them and show them before the commit. This is also true for a line in the open points. The user accepts them together with the code.
 - Without such a rule, show the text at the end of the change and ask one time.

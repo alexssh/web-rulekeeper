@@ -14,12 +14,15 @@
   - `project-audit-rules`: Claude Code blocks the tools for edits until the next message of the user. **Caution: a request to audit and to fix in one message needs a second message for the fix**
   - The texts of the skills, the references, the agent and the template are shorter. The rules stay the same. In `knowledge.md` and `documents.md`, the rules that this section does not name changed only in form
   - `knowledge.md`: Claude shows each new or changed rule and gap before the commit. It writes into `gaps.md` without a question, and asks before a change of the glossary. A rule has one or two sentences with its reason, as `language.md` says, and a limit is an item of its own
+  - `project-write-rules` and `knowledge.md`: when you ask Claude to describe a feature or to write its rules, it shows the text and waits for your yes. Before, `knowledge.md` let it write at once, and the skill said the opposite. A decision that Claude makes during its own work still goes into the rule file at once, and you see it before the commit
   - `documents.md`: says what to do with a file between 200 and 300 lines
   - `gaps.md` has the section `Not decided`. What Claude does until the answer goes into the document that gets the answer, because Claude does not load `gaps.md`
   - `project-setup`: asks if the review starts at once, and writes the words `Automatic review` into `workflow.md`. **Caution: without these words in `workflow.md`, the review shows its plan and waits**
   - `project-review`: follows also the section `Review` of `workflow.md` for what to check, skip and run
   - The descriptions of the five skills are shorter. Claude has them in the context of each session, and selects a skill by them
 - Fixed:
+  - `project-review`: starts its agents when two or more rule files apply. Before, it did the work alone, because the user did not ask for agents and the skill did not say that they are a part of it
+  - `project-review`: writes also the plan in the language of the user. Before, the skill said it only for the report, and the plan was often in English
   - `project-review`: ends its answer after the plan and waits for the yes of the user. Before, a review that the user started by hand often went on without the plan, and a later yes to the plan could start the fixes. An automatic review still asks nothing
   - `project-review`: when an agent stops at its limit of turns, the files that it did not check go in `Not verified`. Before, they could look checked
   - `project-update-shared`: changes the links to a deleted shared file, also in `workflow.md` and in the rule files. It asks before it deletes a file when the changelog gives a choice for its rules

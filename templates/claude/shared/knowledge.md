@@ -63,8 +63,9 @@ The rules are a part of the change, as the code is.
 - Do not describe how the code works.
 - Change or remove the rule that the change makes false.
 - Ask the user for the reason when you do not know it. Do not guess a reason.
-- Do not ask for permission before you write into the rule file of a feature or an area. The files that apply to the whole project still need it, and so do `workflow.md` and the glossary.
-- Write into `gaps.md` without a question.
+- Write a decision of your own change into the rule file of a feature or an area without a question. The files for the whole project, `workflow.md` and the glossary need a yes of the user.
+- Write an open point that you find into `gaps.md` without a question.
+- Show the text first when the user asks you to describe a feature or to write its rules. Write it after the yes, or at once when the user gave the text.
 - Show the user each new or changed rule and gap before the commit.
 
 ## Gaps
