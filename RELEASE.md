@@ -2,14 +2,6 @@
 
 A merge into `main` is a release: projects get the Claude plugin from there. `main` is protected and changes only through a pull request. Keep unfinished work in another branch.
 
-## Once for each clone
-
-Turn on the check that runs before each push:
-
-```bash
-git config core.hooksPath .githooks
-```
-
 ## With each change
 
 Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add the heading when it isn't there. Write the reason too: `project-update-shared` shows it to the user of a project.
@@ -46,7 +38,7 @@ Do the steps 1 to 6 in the branch of the change.
    - `minor`: a new skill, a new rule or a new ability.
    - `major`: a skill is renamed or removed, or a project must change something by hand.
 
-5. Look at `git diff`, then commit everything with the message `Version <x.y.z>`. Check the result as for `main`, because the hook does not run for a merge on GitHub:
+5. Look at `git diff`, then commit everything with the message `Version <x.y.z>`. Check the result as the pull request does:
 
    ```bash
    python3 tools/check.py --release

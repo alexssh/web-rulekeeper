@@ -33,7 +33,7 @@ jobs:
           # All files of the repository without the ones for its development
           zip="$RUNNER_TEMP/web-rulekeeper-v$version.zip"
           git archive --format=zip -o "$zip" HEAD . \
-            ':!.github' ':!.githooks' ':!.gitattributes' ':!.gitignore' \
+            ':!.github' ':!.gitattributes' ':!.gitignore' \
             ':!evals' ':!tests' ':!tools' ':!RELEASE.md'
 
           gh release create "$tag" "$zip" --title "Version $version" \

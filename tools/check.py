@@ -4,7 +4,7 @@
 Usage: python3 tools/check.py [--release]
 
 --release also fails when CHANGELOG.md has changes that no version contains.
-The pre-push hook uses it for main, because projects update from main.
+The workflow Check uses it for a pull request into main, because projects update from main.
 """
 import json
 import re
