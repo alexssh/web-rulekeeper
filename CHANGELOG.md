@@ -1,5 +1,12 @@
 # Changelog
 
+### 4.0.3
+
+- Added:
+  - Each version from this one has a release on GitHub, with its changes and a zip of the Claude plugin. Use the zip to go back to an old version
+- Changed:
+  - The Claude plugin has a new icon
+
 ### 4.0.2
 
 - Changed:

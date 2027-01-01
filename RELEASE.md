@@ -2,14 +2,6 @@
 
 A merge into `main` is a release: projects get the Claude plugin from there. `main` is protected and changes only through a pull request. Keep unfinished work in another branch.
 
-## Once for each clone
-
-Turn on the check that runs before each push:
-
-```bash
-git config core.hooksPath .githooks
-```
-
 ## With each change
 
 Describe the change under `### Unpublished` at the top of `CHANGELOG.md`. Add the heading when it isn't there. Write the reason too: `project-update-shared` shows it to the user of a project.
@@ -46,14 +38,14 @@ Do the steps 1 to 6 in the branch of the change.
    - `minor`: a new skill, a new rule or a new ability.
    - `major`: a skill is renamed or removed, or a project must change something by hand.
 
-5. Look at `git diff`, then commit everything with the message `Version <x.y.z>`. Check the result as for `main`, because the hook does not run for a merge on GitHub:
+5. Look at `git diff`, then commit everything with the message `Version <x.y.z>`. Check the result as the pull request does:
 
    ```bash
    python3 tools/check.py --release
    ```
 
-6. Push the branch and open a pull request into `main`.
-7. Merge the pull request on GitHub. This publishes the version.
+6. Push the branch and open a pull request into `main`. The workflow `Check` runs `check.py --release` and the tests on it. Merge only when it passes.
+7. Merge the pull request on GitHub. This publishes the version. The workflow `Release` then makes the [GitHub release](https://github.com/alexssh/web-rulekeeper/releases) with the section of `CHANGELOG.md` and a zip of the Claude plugin. When it fails, run it again in the tab `Actions`.
 8. Update the Claude plugin in Claude Code, and start a new session:
 
    ```
@@ -65,6 +57,8 @@ Do the steps 1 to 6 in the branch of the change.
 In the directory, the new version comes from `main` after the merge. See [the directory](#the-directory-of-claude).
 
 When a release is broken, fix it and release the next version. Don't change a version that is out.
+
+To try an old version, download its zip from the GitHub release and run `claude --plugin-dir <the zip>`.
 
 ## The directory of Claude
 
