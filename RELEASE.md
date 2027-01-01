@@ -52,7 +52,7 @@ Do the steps 1 to 6 in the branch of the change.
    python3 tools/check.py --release
    ```
 
-6. Push the branch and open a pull request into `main`.
+6. Push the branch and open a pull request into `main`. The workflow `Check` runs `check.py --release` and the tests on it. Merge only when it passes.
 7. Merge the pull request on GitHub. This publishes the version. The workflow `Release` then makes the [GitHub release](https://github.com/alexssh/web-rulekeeper/releases) with the section of `CHANGELOG.md` and a zip of the Claude plugin. When it fails, run it again in the tab `Actions`.
 8. Update the Claude plugin in Claude Code, and start a new session:
 
