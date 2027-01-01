@@ -1,0 +1,40 @@
+# Publishes a GitHub release for each new version in main: the changes from CHANGELOG.md and a zip of the Claude plugin.
+# A push that keeps the version of plugin.json publishes nothing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Publish the version
+        run: |
+          version=$(jq -r .version .claude-plugin/plugin.json)
+          tag="web-rulekeeper--v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is published already"
+            exit 0
+          fi
+
+          python3 tools/notes.py "$version" > "$RUNNER_TEMP/notes.md"
+
+          # All files of the repository without the ones for its development
+          zip="$RUNNER_TEMP/web-rulekeeper-v$version.zip"
+          git archive --format=zip -o "$zip" HEAD . \
+            ':!.github' ':!.githooks' ':!.gitattributes' ':!.gitignore' \
+            ':!evals' ':!tests' ':!tools' ':!RELEASE.md'
+
+          gh release create "$tag" "$zip" --title "Version $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
